@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Reserva - CampoVilla</title>
+</head>
+<body>
+    <h2>Reservar cancha</h2>
+    <form th:action="@{/reserva}" method="post">
+        <input type="date" name="fecha" required />
+        <select name="canchaId">
+            <!-- Opciones de canchas -->
+        </select>
+        <button type="submit">Reservar</button>
+    </form>
+</body>
+</html>

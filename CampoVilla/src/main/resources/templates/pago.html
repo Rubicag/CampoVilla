@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Pago - CampoVilla</title>
+</head>
+<body>
+    <h2>Realizar pago</h2>
+    <form th:action="@{/pago}" method="post">
+        <input type="number" name="monto" placeholder="Monto" required />
+        <button type="submit">Pagar</button>
+    </form>
+</body>
+</html>
