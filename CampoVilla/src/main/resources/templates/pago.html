@@ -1,13 +1,1020 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <title>Pago - CampoVilla</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title>Gestión de Pagos - Campo Villa</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Modal y Toast */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 3% auto;
+            padding: 0;
+            border-radius: 1.5rem;
+            width: 90%;
+            max-width: 800px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 1.5rem 1.5rem 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .close {
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .close:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+        
+        .modal-body {
+            padding: 2rem;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 10000;
+            min-width: 300px;
+        }
+        
+        .toast.success { border-left: 4px solid #10b981; }
+        .toast.error { border-left: 4px solid #ef4444; }
+        
+        /* Filtros */
+        .filters-section {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .filter-group label {
+            font-size: 0.875rem;
+            color: #6b7280;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+        
+        .pagos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        
+        .pago-card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .pago-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+        }
+        
+        .pago-header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            padding: 1.5rem;
+            color: white;
+        }
+        
+        .pago-monto {
+            font-size: 2rem;
+            font-weight: 800;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .pago-id {
+            opacity: 0.9;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+        
+        .pago-body {
+            padding: 1.5rem;
+        }
+        
+        .pago-info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        
+        .pago-info-item:last-child {
+            border-bottom: none;
+        }
+        
+        .pago-info-label {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        
+        .pago-info-value {
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        .pago-actions {
+            padding: 1rem 1.5rem;
+            background: #f9fafb;
+            display: flex;
+            gap: 0.75rem;
+        }
+        
+        .metodo-pago-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .metodo-card {
+            padding: 1.5rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .metodo-card:hover {
+            border-color: #10b981;
+            transform: translateY(-3px);
+        }
+        
+        .metodo-card.selected {
+            border-color: #10b981;
+            background: #ecfdf5;
+        }
+        
+        .metodo-card i {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        input.error,
+        select.error {
+            border-color: #ef4444 !important;
+        }
+        
+        /* Estilos del Formulario Moderno */
+        .form-modern {
+            background: white;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+            margin-top: 2rem;
+        }
+        
+        .form-header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .form-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+        
+        .form-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .form-modern form {
+            padding: 2.5rem;
+        }
+        
+        .form-modern label {
+            display: block;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+        
+        .form-modern input,
+        .form-modern select {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-modern input:focus,
+        .form-modern select:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+    </style>
 </head>
 <body>
-    <h2>Realizar pago</h2>
-    <form th:action="@{/pago}" method="post">
-        <input type="number" name="monto" placeholder="Monto" required />
-        <button type="submit">Pagar</button>
-    </form>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-futbol"></i> Campo Villa
+            </div>
+            <div class="nav-menu">
+                <a th:href="@{/}" class="nav-link">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a th:href="@{/calendario}" class="nav-link">
+                    <i class="fas fa-calendar-alt"></i> Calendario
+                </a>
+                <a th:href="@{/cancha}" class="nav-link">
+                    <i class="fas fa-futbol"></i> Canchas
+                </a>
+                <a th:href="@{/reserva}" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> Reservas
+                </a>
+                <a th:href="@{/pago}" class="nav-link active">
+                    <i class="fas fa-credit-card"></i> Pagos
+                </a>
+                <a th:href="@{/reporte}" sec:authorize="hasRole('ADMIN')" class="nav-link">
+                    <i class="fas fa-chart-bar"></i> Reportes
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div style="max-width: 1600px; margin: 2rem auto; padding: 0 2rem;">
+        <!-- Header -->
+        <div style="margin-bottom: 2rem; text-align: center;">
+            <h1 style="font-size: 2.5rem; color: white; margin-bottom: 0.5rem;">
+                <i class="fas fa-wallet" style="color: white;"></i> Gestión de Pagos
+            </h1>
+            <p style="color: white; font-size: 1.1rem;">
+                Administra los pagos de las reservas de canchas
+            </p>
+        </div>
+
+        <!-- Filtros -->
+        <div class="filters-section">
+            <h3 style="margin: 0 0 1rem 0; color: #1f2937; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-filter"></i> Filtros de Búsqueda
+            </h3>
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label><i class="fas fa-search"></i> Buscar por monto</label>
+                    <input type="number" id="filterMonto" placeholder="Ej: 50" step="0.01">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-toggle-on"></i> Estado</label>
+                    <select id="filterEstado">
+                        <option value="">Todos los estados</option>
+                        <option value="Completado">Completado</option>
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Fallido">Fallido</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-money-bill-wave"></i> Método de Pago</label>
+                    <select id="filterMetodo">
+                        <option value="">Todos los métodos</option>
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="Tarjeta">Tarjeta</option>
+                        <option value="Transferencia">Transferencia</option>
+                        <option value="Yape">Yape</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar"></i> Desde</label>
+                    <input type="date" id="filterFechaDesde">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar"></i> Hasta</label>
+                    <input type="date" id="filterFechaHasta">
+                </div>
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                <button class="btn-primary" onclick="aplicarFiltros()">
+                    <i class="fas fa-search"></i> Aplicar Filtros
+                </button>
+                <button class="btn-secondary" onclick="limpiarFiltros()">
+                    <i class="fas fa-times"></i> Limpiar
+                </button>
+            </div>
+        </div>
+
+        <!-- Grid de Pagos -->
+        <div class="pagos-grid" id="pagosGrid">
+            <div th:each="pago : ${pagos}" 
+                 class="pago-card"
+                 th:attr="data-monto=${pago.monto}, 
+                          data-estado=${pago.estado}, 
+                          data-metodo=${pago.metodoPago},
+                          data-fecha=${pago.fechaPago}">
+                <div class="pago-header">
+                    <div class="pago-monto">
+                        S/ <span th:text="${pago.monto}">50.00</span>
+                    </div>
+                    <div class="pago-id">
+                        <i class="fas fa-hashtag"></i> Pago #<span th:text="${pago.id}">001</span>
+                    </div>
+                </div>
+                
+                <div class="pago-body">
+                    <div class="pago-info-item">
+                        <span class="pago-info-label">
+                            <i class="fas fa-calendar-check"></i> Reserva
+                        </span>
+                        <span class="pago-info-value" th:text="${pago.reserva != null ? '#' + pago.reserva.id : 'N/A'}">
+                            #123
+                        </span>
+                    </div>
+                    
+                    <div class="pago-info-item">
+                        <span class="pago-info-label">
+                            <i class="fas fa-credit-card"></i> Método
+                        </span>
+                        <span class="pago-info-value" th:text="${pago.metodoPago}">
+                            Efectivo
+                        </span>
+                    </div>
+                    
+                    <div class="pago-info-item">
+                        <span class="pago-info-label">
+                            <i class="fas fa-calendar"></i> Fecha
+                        </span>
+                        <span class="pago-info-value" th:text="${pago.fechaPago}">
+                            2025-11-15
+                        </span>
+                    </div>
+                    
+                    <div class="pago-info-item">
+                        <span class="pago-info-label">
+                            <i class="fas fa-info-circle"></i> Estado
+                        </span>
+                        <span th:class="${pago.estado == 'Completado' ? 'badge badge-success' : 
+                                         (pago.estado == 'Pendiente' ? 'badge badge-warning' : 'badge badge-danger')}" 
+                              th:text="${pago.estado}">
+                            Completado
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="pago-actions">
+                    <button class="btn-secondary" th:onclick="'editarPago(' + ${pago.id} + ')'" style="flex: 1;">
+                        <i class="fas fa-edit"></i> Modificar
+                    </button>
+                    <button class="btn-danger" th:onclick="'deletePago(' + ${pago.id} + ')'" style="flex: 1;">
+                        <i class="fas fa-trash"></i> Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario de Nuevo Pago -->
+        <div class="form-modern">
+            <div class="form-header">
+                <div class="form-icon">
+                    <i class="fas fa-plus-circle"></i>
+                </div>
+                <div class="form-title">Registrar Nuevo Pago</div>
+            </div>
+            
+            <form id="pagoForm">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+                    <div>
+                        <label for="reservaId">
+                            <i class="fas fa-calendar-check"></i> Reserva *
+                        </label>
+                        <select id="reservaId" name="reserva.id" required>
+                            <option value="">Seleccionar reserva...</option>
+                        </select>
+                        <span class="error-message" id="errorReserva">Selecciona una reserva</span>
+                    </div>
+                    
+                    <div>
+                        <label for="monto">
+                            <i class="fas fa-money-bill-wave"></i> Monto (S/) *
+                        </label>
+                        <input type="number" id="monto" name="monto" step="0.01" min="0.01" 
+                               placeholder="50.00" required>
+                        <span class="error-message" id="errorMonto">El monto debe ser mayor a 0</span>
+                    </div>
+                    
+                    <div>
+                        <label for="fechaPago">
+                            <i class="fas fa-calendar"></i> Fecha de Pago *
+                        </label>
+                        <input type="date" id="fechaPago" name="fechaPago" required>
+                        <span class="error-message" id="errorFecha">La fecha es requerida</span>
+                    </div>
+                    
+                    <div>
+                        <label for="estado">
+                            <i class="fas fa-toggle-on"></i> Estado *
+                        </label>
+                        <select id="estado" name="estado" required>
+                            <option value="Completado">✅ Completado</option>
+                            <option value="Pendiente">⏳ Pendiente</option>
+                            <option value="Fallido">❌ Fallido</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 1.5rem;">
+                    <label>
+                        <i class="fas fa-credit-card"></i> Método de Pago *
+                    </label>
+                    <div class="metodo-pago-selector" id="metodoPagoSelector">
+                        <div class="metodo-card" data-metodo="Efectivo">
+                            <i class="fas fa-money-bill-wave" style="color: #10b981;"></i>
+                            <div style="font-weight: 600; font-size: 0.9rem;">Efectivo</div>
+                        </div>
+                        <div class="metodo-card" data-metodo="Tarjeta">
+                            <i class="fas fa-credit-card" style="color: #3b82f6;"></i>
+                            <div style="font-weight: 600; font-size: 0.9rem;">Tarjeta</div>
+                        </div>
+                        <div class="metodo-card" data-metodo="Transferencia">
+                            <i class="fas fa-university" style="color: #8b5cf6;"></i>
+                            <div style="font-weight: 600; font-size: 0.9rem;">Transferencia</div>
+                        </div>
+                        <div class="metodo-card" data-metodo="Yape">
+                            <i class="fas fa-mobile-alt" style="color: #a855f7;"></i>
+                            <div style="font-weight: 600; font-size: 0.9rem;">Yape</div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="metodoPago" name="metodoPago" required>
+                    <span class="error-message" id="errorMetodo">Selecciona un método de pago</span>
+                </div>
+                
+                <button type="submit" class="btn-primary" style="margin-top: 2rem; width: 100%; padding: 1rem; font-size: 1.1rem;">
+                    <i class="fas fa-check-circle"></i> Registrar Pago
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Edición -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-edit"></i> Editar Pago</h2>
+                <span class="close" onclick="cerrarModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <input type="hidden" id="editId" name="id">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                        <div>
+                            <label for="editReservaId"><i class="fas fa-calendar-check"></i> Reserva *</label>
+                            <select id="editReservaId" name="reserva.id" required>
+                                <option value="">Seleccionar...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="editMonto"><i class="fas fa-money-bill-wave"></i> Monto (S/) *</label>
+                            <input type="number" id="editMonto" name="monto" step="0.01" min="0.01" required>
+                        </div>
+                        <div>
+                            <label for="editFechaPago"><i class="fas fa-calendar"></i> Fecha *</label>
+                            <input type="date" id="editFechaPago" name="fechaPago" required>
+                        </div>
+                        <div>
+                            <label for="editEstado"><i class="fas fa-toggle-on"></i> Estado *</label>
+                            <select id="editEstado" name="estado" required>
+                                <option value="Completado">Completado</option>
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="Fallido">Fallido</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem;">
+                        <label><i class="fas fa-credit-card"></i> Método de Pago *</label>
+                        <div class="metodo-pago-selector" id="editMetodoPagoSelector">
+                            <div class="metodo-card" data-metodo="Efectivo">
+                                <i class="fas fa-money-bill-wave" style="color: #10b981;"></i>
+                                <div style="font-weight: 600; font-size: 0.9rem;">Efectivo</div>
+                            </div>
+                            <div class="metodo-card" data-metodo="Tarjeta">
+                                <i class="fas fa-credit-card" style="color: #3b82f6;"></i>
+                                <div style="font-weight: 600; font-size: 0.9rem;">Tarjeta</div>
+                            </div>
+                            <div class="metodo-card" data-metodo="Transferencia">
+                                <i class="fas fa-university" style="color: #8b5cf6;"></i>
+                                <div style="font-weight: 600; font-size: 0.9rem;">Transferencia</div>
+                            </div>
+                            <div class="metodo-card" data-metodo="Yape">
+                                <i class="fas fa-mobile-alt" style="color: #a855f7;"></i>
+                                <div style="font-weight: 600; font-size: 0.9rem;">Yape</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="editMetodoPago" name="metodoPago" required>
+                    </div>
+                    
+                    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                        <button type="submit" class="btn-primary" style="flex: 1; padding: 1rem;">
+                            <i class="fas fa-save"></i> Guardar Cambios
+                        </button>
+                        <button type="button" class="btn-secondary" onclick="cerrarModal()" style="flex: 1; padding: 1rem;">
+                            <i class="fas fa-times"></i> Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <i id="toastIcon" class="fas" style="font-size: 1.5rem;"></i>
+            <div>
+                <div id="toastTitle" style="font-weight: 700; margin-bottom: 0.25rem;"></div>
+                <div id="toastMessage" style="font-size: 0.875rem; color: #6b7280;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    let todosPagos = [];
+    let reservas = [];
+    
+    // Cargar datos iniciales
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.pago-card');
+        todosPagos = Array.from(cards);
+        
+        // Cargar reservas para los dropdowns
+        console.log('🔄 Cargando reservas desde /reserva/api...');
+        fetch('/reserva/api?size=1000')
+            .then(r => {
+                console.log('📡 Respuesta de /reserva/api:', r.status, r.statusText);
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+            })
+            .then(data => {
+                console.log('✅ Datos recibidos (tipo):', typeof data);
+                console.log('✅ Datos recibidos (contenido):', data);
+                console.log('✅ Es array?:', Array.isArray(data));
+                
+                // Detectar si es paginado (objeto con 'reservas') o directo (array)
+                let listaReservas = [];
+                
+                if (Array.isArray(data)) {
+                    console.log('📋 Formato: Array directo');
+                    listaReservas = data;
+                } else if (data && typeof data === 'object') {
+                    console.log('📋 Formato: Objeto - Keys:', Object.keys(data));
+                    
+                    if (data.reservas && Array.isArray(data.reservas)) {
+                        console.log('📋 Usando data.reservas');
+                        listaReservas = data.reservas;
+                    } else if (data.content && Array.isArray(data.content)) {
+                        console.log('📋 Usando data.content');
+                        listaReservas = data.content;
+                    } else {
+                        console.error('⚠️ Formato de respuesta inesperado:', data);
+                        throw new Error('Formato de respuesta no válido');
+                    }
+                } else {
+                    console.error('⚠️ Tipo de dato no esperado');
+                    throw new Error('Respuesta no es ni array ni objeto');
+                }
+                
+                reservas = listaReservas;
+                const selectCreate = document.getElementById('reservaId');
+                const selectEdit = document.getElementById('editReservaId');
+                
+                if (!listaReservas || listaReservas.length === 0) {
+                    console.warn('⚠️ No hay reservas disponibles');
+                    selectCreate.innerHTML = '<option value="">No hay reservas registradas</option>';
+                    selectEdit.innerHTML = '<option value="">No hay reservas registradas</option>';
+                    return;
+                }
+                
+                // Limpiar opciones existentes
+                selectCreate.innerHTML = '<option value="">Seleccionar reserva...</option>';
+                selectEdit.innerHTML = '<option value="">Seleccionar...</option>';
+                
+                listaReservas.forEach(r => {
+                    const cancha = r.cancha ? r.cancha.nombre : 'N/A';
+                    const fecha = r.fechaReserva || 'Sin fecha';
+                    const hora = r.horaInicio || '';
+                    const estado = r.estado || '';
+                    const option = `<option value="${r.id}">Reserva #${r.id} - ${cancha} - ${fecha} ${hora} (${estado})</option>`;
+                    selectCreate.innerHTML += option;
+                    selectEdit.innerHTML += option;
+                });
+                console.log(`✅ ${listaReservas.length} reservas agregadas a los dropdowns`);
+            })
+            .catch(error => {
+                console.error('❌ Error al cargar reservas:', error);
+                console.error('❌ Stack:', error.stack);
+                mostrarToast('error', 'Error', 'No se pudieron cargar las reservas: ' + error.message);
+            });
+        
+        // Animación de entrada
+        cards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                card.style.transition = 'all 0.5s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 100 * index);
+        });
+        
+        // Selector de método de pago (formulario creación)
+        const metodosCreate = document.querySelectorAll('#metodoPagoSelector .metodo-card');
+        metodosCreate.forEach(card => {
+            card.addEventListener('click', function() {
+                metodosCreate.forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+                document.getElementById('metodoPago').value = this.dataset.metodo;
+            });
+        });
+        
+        // Selector de método de pago (formulario edición)
+        const metodosEdit = document.querySelectorAll('#editMetodoPagoSelector .metodo-card');
+        metodosEdit.forEach(card => {
+            card.addEventListener('click', function() {
+                metodosEdit.forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+                document.getElementById('editMetodoPago').value = this.dataset.metodo;
+            });
+        });
+    });
+    
+    // Validaciones
+    function validarPago(formId) {
+        const form = document.getElementById(formId);
+        let valido = true;
+        
+        // Limpiar errores
+        form.querySelectorAll('.error-message').forEach(el => el.classList.remove('show'));
+        form.querySelectorAll('input, select').forEach(el => el.classList.remove('error'));
+        
+        // Validar reserva
+        const reservaId = form.querySelector('[name="reserva.id"]').value;
+        if (!reservaId) {
+            document.getElementById('errorReserva')?.classList.add('show');
+            form.querySelector('[name="reserva.id"]').classList.add('error');
+            valido = false;
+        }
+        
+        // Validar monto
+        const monto = parseFloat(form.querySelector('[name="monto"]').value);
+        if (!monto || monto <= 0) {
+            document.getElementById('errorMonto')?.classList.add('show');
+            form.querySelector('[name="monto"]').classList.add('error');
+            valido = false;
+        }
+        
+        // Validar fecha
+        const fecha = form.querySelector('[name="fechaPago"]').value;
+        if (!fecha) {
+            document.getElementById('errorFecha')?.classList.add('show');
+            form.querySelector('[name="fechaPago"]').classList.add('error');
+            valido = false;
+        }
+        
+        // Validar método de pago
+        const metodoPago = form.querySelector('[name="metodoPago"]').value;
+        if (!metodoPago) {
+            document.getElementById('errorMetodo')?.classList.add('show');
+            valido = false;
+        }
+        
+        return valido;
+    }
+    
+    // Crear pago
+    document.getElementById('pagoForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        if (!validarPago('pagoForm')) {
+            mostrarToast('error', 'Error de validación', 'Por favor completa todos los campos correctamente');
+            return;
+        }
+        
+        const formData = new FormData(this);
+        const data = {
+            reserva: { id: parseInt(formData.get('reserva.id')) },
+            monto: parseFloat(formData.get('monto')),
+            metodoPago: formData.get('metodoPago'),
+            fechaPago: formData.get('fechaPago'),
+            estado: formData.get('estado')
+        };
+        
+        // Obtener token CSRF
+        const token = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+        const header = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+        
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        headers[header] = token;
+        
+        fetch('/pago/api', {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify(data)
+        })
+        .then(r => {
+            if (r.ok) {
+                mostrarToast('success', '¡Éxito!', 'Pago registrado correctamente');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                return r.text().then(text => {
+                    throw new Error(text);
+                });
+            }
+        })
+        .catch(err => {
+            mostrarToast('error', 'Error', err.message || 'No se pudo registrar el pago');
+        });
+    });
+    
+    // Editar pago
+    function editarPago(id) {
+        fetch(`/pago/api/${id}`)
+            .then(r => r.json())
+            .then(pago => {
+                document.getElementById('editId').value = pago.id;
+                document.getElementById('editReservaId').value = pago.reserva?.id || '';
+                document.getElementById('editMonto').value = pago.monto;
+                document.getElementById('editFechaPago').value = pago.fechaPago;
+                document.getElementById('editEstado').value = pago.estado;
+                document.getElementById('editMetodoPago').value = pago.metodoPago;
+                
+                // Marcar método de pago seleccionado
+                const metodosEdit = document.querySelectorAll('#editMetodoPagoSelector .metodo-card');
+                metodosEdit.forEach(card => {
+                    if (card.dataset.metodo === pago.metodoPago) {
+                        card.classList.add('selected');
+                    } else {
+                        card.classList.remove('selected');
+                    }
+                });
+                
+                document.getElementById('editModal').style.display = 'block';
+            })
+            .catch(() => {
+                mostrarToast('error', 'Error', 'No se pudo cargar el pago');
+            });
+    }
+    
+    // Actualizar pago
+    document.getElementById('editForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const id = document.getElementById('editId').value;
+        const formData = new FormData(this);
+        const data = {
+            reserva: { id: parseInt(formData.get('reserva.id')) },
+            monto: parseFloat(formData.get('monto')),
+            metodoPago: formData.get('metodoPago'),
+            fechaPago: formData.get('fechaPago'),
+            estado: formData.get('estado')
+        };
+        
+        // Obtener token CSRF
+        const token = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+        const header = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+        
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        headers[header] = token;
+        
+        fetch(`/pago/api/${id}`, {
+            method: 'PUT',
+            headers: headers,
+            body: JSON.stringify(data)
+        })
+        .then(r => {
+            if (r.ok) {
+                mostrarToast('success', '¡Actualizado!', 'Pago actualizado correctamente');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                mostrarToast('error', 'Error', 'No se pudo actualizar el pago');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            mostrarToast('error', 'Error', 'No se pudo actualizar el pago');
+        });
+    });
+    
+    // Eliminar pago
+    function deletePago(id) {
+        if (confirm('¿Estás seguro de eliminar este pago? Esta acción no se puede deshacer.')) {
+            // Obtener token CSRF
+            const token = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+            const header = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+            
+            const headers = {};
+            headers[header] = token;
+            
+            fetch(`/pago/api/${id}`, { 
+                method: 'DELETE',
+                headers: headers
+            })
+                .then(r => {
+                    if (r.ok) {
+                        mostrarToast('success', '¡Eliminado!', 'Pago eliminado correctamente');
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        mostrarToast('error', 'Error', 'No se pudo eliminar el pago');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    mostrarToast('error', 'Error', 'No se pudo eliminar el pago');
+                });
+        }
+    }
+    
+    // Modal
+    function cerrarModal() {
+        document.getElementById('editModal').style.display = 'none';
+    }
+    
+    window.onclick = function(event) {
+        if (event.target == document.getElementById('editModal')) {
+            cerrarModal();
+        }
+    }
+    
+    // Toast
+    function mostrarToast(tipo, titulo, mensaje) {
+        const toast = document.getElementById('toast');
+        const icon = document.getElementById('toastIcon');
+        const title = document.getElementById('toastTitle');
+        const msg = document.getElementById('toastMessage');
+        
+        toast.className = `toast ${tipo}`;
+        title.textContent = titulo;
+        msg.textContent = mensaje;
+        
+        if (tipo === 'success') {
+            icon.className = 'fas fa-check-circle';
+            icon.style.color = '#10b981';
+        } else {
+            icon.className = 'fas fa-exclamation-circle';
+            icon.style.color = '#ef4444';
+        }
+        
+        toast.style.display = 'block';
+        setTimeout(() => toast.style.display = 'none', 4000);
+    }
+    
+    // Filtros
+    function aplicarFiltros() {
+        const monto = document.getElementById('filterMonto').value;
+        const estado = document.getElementById('filterEstado').value;
+        const metodo = document.getElementById('filterMetodo').value;
+        const fechaDesde = document.getElementById('filterFechaDesde').value;
+        const fechaHasta = document.getElementById('filterFechaHasta').value;
+        
+        let visibles = 0;
+        
+        todosPagos.forEach(card => {
+            const cardMonto = parseFloat(card.dataset.monto);
+            const cardEstado = card.dataset.estado;
+            const cardMetodo = card.dataset.metodo;
+            const cardFecha = card.dataset.fecha;
+            
+            const cumpleMonto = !monto || Math.abs(cardMonto - parseFloat(monto)) < 0.01;
+            const cumpleEstado = !estado || cardEstado === estado;
+            const cumpleMetodo = !metodo || cardMetodo === metodo;
+            const cumpleFechaDesde = !fechaDesde || cardFecha >= fechaDesde;
+            const cumpleFechaHasta = !fechaHasta || cardFecha <= fechaHasta;
+            
+            if (cumpleMonto && cumpleEstado && cumpleMetodo && cumpleFechaDesde && cumpleFechaHasta) {
+                card.style.display = 'block';
+                visibles++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        if (visibles === 0) {
+            mostrarToast('error', 'Sin resultados', 'No se encontraron pagos con los filtros aplicados');
+        }
+    }
+    
+    function limpiarFiltros() {
+        document.getElementById('filterMonto').value = '';
+        document.getElementById('filterEstado').value = '';
+        document.getElementById('filterMetodo').value = '';
+        document.getElementById('filterFechaDesde').value = '';
+        document.getElementById('filterFechaHasta').value = '';
+        todosPagos.forEach(card => card.style.display = 'block');
+    }
+    </script>
 </body>
 </html>

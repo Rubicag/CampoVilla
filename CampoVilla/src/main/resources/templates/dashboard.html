@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title>Dashboard - Campo Villa</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f3f4f6;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .brand-logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #4b5563;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+        }
+
+        .nav-btn:hover {
+            background: #f3f4f6;
+            color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-header h1 {
+            font-size: 2.5rem;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-header p {
+            color: #6b7280;
+            font-size: 1.1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon.blue {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+        }
+
+        .stat-icon.green {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .stat-icon.purple {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            color: white;
+        }
+
+        .stat-icon.orange {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #1f2937;
+            margin: 0.5rem 0;
+        }
+
+        .stat-change {
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .stat-change.positive {
+            color: #10b981;
+        }
+
+        .stat-change.negative {
+            color: #ef4444;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-card h3 {
+            color: #1f2937;
+            font-size: 1.3rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .table-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .table-container h3 {
+            color: #1f2937;
+            font-size: 1.3rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table thead {
+            background: #f9fafb;
+        }
+
+        .data-table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+            color: #6b7280;
+        }
+
+        .data-table tr:hover {
+            background: #f9fafb;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge.danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 0.6rem 1.2rem;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="brand-logo">
+            <i class="fas fa-futbol"></i>
+            Campo Villa
+        </div>
+        <div class="nav-links">
+            <a href="/index" class="nav-btn">
+                <i class="fas fa-home"></i> Inicio
+            </a>
+            <a href="/dashboard" class="nav-btn" style="background: #f3f4f6; color: #667eea;">
+                <i class="fas fa-chart-line"></i> Dashboard
+            </a>
+            <a href="/calendario" class="nav-btn">
+                <i class="fas fa-calendar-alt"></i> Calendario
+            </a>
+            <a href="/reserva" class="nav-btn">
+                <i class="fas fa-calendar-check"></i> Reservas
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="page-header">
+            <h1><i class="fas fa-chart-line"></i> Dashboard Analítico</h1>
+            <p>Métricas y estadísticas de tu negocio en tiempo real</p>
+        </div>
+
+        <!-- Filtros de Período -->
+        <div class="filters">
+            <button class="filter-btn" onclick="cambiarPeriodo('hoy')">Hoy</button>
+            <button class="filter-btn" onclick="cambiarPeriodo('semana')">Esta Semana</button>
+            <button class="filter-btn" onclick="cambiarPeriodo('mes')">Este Mes</button>
+            <button class="filter-btn" onclick="cambiarPeriodo('año')">Este Año</button>
+            <button class="filter-btn active" onclick="cambiarPeriodo('todas')" style="background: #e67e22; margin-left: 10px;">📊 TODAS</button>
+        </div>
+
+        <!-- Tarjetas de Estadísticas -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon blue">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-label">Total Reservas</div>
+                <div class="stat-value" id="totalReservas">0</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span id="cambioReservas">+0%</span> vs período anterior
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon green">
+                    <i class="fas fa-dollar-sign"></i>
+                </div>
+                <div class="stat-label">Ingresos Totales</div>
+                <div class="stat-value" id="totalIngresos">$0</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span id="cambioIngresos">+0%</span> vs período anterior
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon purple">
+                    <i class="fas fa-percentage"></i>
+                </div>
+                <div class="stat-label">Tasa de Ocupación</div>
+                <div class="stat-value" id="tasaOcupacion">0%</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span id="cambioOcupacion">+0%</span> vs período anterior
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon orange">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-label">Clientes Activos</div>
+                <div class="stat-value" id="clientesActivos">0</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span id="cambioClientes">+0%</span> nuevos clientes
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3><i class="fas fa-chart-bar"></i> Reservas por Día</h3>
+                <div class="chart-container">
+                    <canvas id="reservasPorDiaChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3><i class="fas fa-chart-pie"></i> Distribución por Estado</h3>
+                <div class="chart-container">
+                    <canvas id="estadosChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3><i class="fas fa-chart-line"></i> Ingresos por Semana</h3>
+                <div class="chart-container">
+                    <canvas id="ingresosChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3><i class="fas fa-map-marked-alt"></i> Canchas Más Populares</h3>
+                <div class="chart-container">
+                    <canvas id="canchasChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Clientes Frecuentes -->
+        <div class="table-container">
+            <h3><i class="fas fa-star"></i> Clientes Más Frecuentes</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Email</th>
+                        <th>Total Reservas</th>
+                        <th>Última Reserva</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="clientesFrecuentesTable">
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 2rem;">Cargando datos...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tabla de Próximas Reservas -->
+        <div class="table-container">
+            <h3><i class="fas fa-calendar-day"></i> Próximas Reservas</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Cancha</th>
+                        <th>Cliente</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="proximasReservasTable">
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 2rem;">Cargando datos...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let periodoActual = 'todas'; // Cambiado a 'todas' para mostrar todos los datos inicialmente
+        let reservas = [];
+        let pagos = [];
+        let canchas = [];
+        let usuarios = [];
+
+        // Cargar datos al iniciar
+        document.addEventListener('DOMContentLoaded', async () => {
+            await cargarDatos();
+            actualizarDashboard();
+        });
+
+        async function cargarDatos() {
+            try {
+                const [reservasRes, pagosRes, canchasRes, usuariosRes] = await Promise.all([
+                    fetch('/reserva/api?size=1000'),
+                    fetch('/pago/api'),
+                    fetch('/cancha/api'),
+                    fetch('/usuario/api')
+                ]);
+
+                if (!reservasRes.ok || !pagosRes.ok || !canchasRes.ok || !usuariosRes.ok) {
+                    throw new Error('Error al cargar datos del servidor');
+                }
+
+                // Manejar respuestas paginadas o listas directas
+                const reservasData = await reservasRes.json();
+                reservas = Array.isArray(reservasData) ? reservasData : (reservasData.reservas || []);
+                
+                pagos = await pagosRes.json();
+                canchas = await canchasRes.json();
+                
+                const usuariosData = await usuariosRes.json();
+                usuarios = Array.isArray(usuariosData) ? usuariosData : (usuariosData.usuarios || []);
+
+                console.log('Datos cargados:', {
+                    reservas: reservas.length,
+                    pagos: pagos.length,
+                    canchas: canchas.length,
+                    usuarios: usuarios.length
+                });
+                
+                // LOG DETALLADO para debugging
+                console.log('📋 MUESTRA DE DATOS CARGADOS:');
+                if (reservas.length > 0) {
+                    console.log('   Primera reserva:', reservas[0]);
+                    console.log('   Formato fecha:', reservas[0].fechaReserva);
+                } else {
+                    console.warn('   ⚠️ NO HAY RESERVAS en la base de datos');
+                }
+                
+                if (pagos.length > 0) {
+                    console.log('   Primer pago:', pagos[0]);
+                } else {
+                    console.warn('   ⚠️ NO HAY PAGOS en la base de datos');
+                }
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+                alert('⚠️ Error al cargar datos del dashboard. Por favor, recarga la página.');
+            }
+        }
+
+        function cambiarPeriodo(periodo) {
+            console.log(`🔄 Cambiando período de '${periodoActual}' a '${periodo}'`);
+            periodoActual = periodo;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            actualizarDashboard();
+        }
+
+        function filtrarPorPeriodo(items, fechaCampo = 'fechaReserva') {
+            const ahora = new Date();
+            const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+            
+            return items.filter(item => {
+                if (!item || !item[fechaCampo]) return false;
+                
+                let fechaValor = item[fechaCampo];
+                let fecha;
+                
+                // Manejar diferentes formatos de fecha
+                if (Array.isArray(fechaValor)) {
+                    // Formato [año, mes, día]
+                    fecha = new Date(fechaValor[0], fechaValor[1] - 1, fechaValor[2]);
+                } else if (typeof fechaValor === 'object' && fechaValor.year) {
+                    // Formato {year, month, day}
+                    fecha = new Date(fechaValor.year, fechaValor.month - 1, fechaValor.day);
+                } else {
+                    // Formato string
+                    fecha = new Date(fechaValor);
+                }
+                
+                if (isNaN(fecha.getTime())) return false;
+                
+                switch(periodoActual) {
+                    case 'hoy':
+                        // Incluir todo el día de hoy (desde las 00:00 hasta las 23:59)
+                        const finHoy = new Date(hoy);
+                        finHoy.setDate(finHoy.getDate() + 1);
+                        return fecha >= hoy && fecha < finHoy;
+                    case 'semana':
+                        // Últimos 7 días
+                        const hace7Dias = new Date(hoy);
+                        hace7Dias.setDate(hoy.getDate() - 7);
+                        return fecha >= hace7Dias;
+                    case 'mes':
+                        return fecha.getMonth() === ahora.getMonth() && 
+                               fecha.getFullYear() === ahora.getFullYear();
+                    case 'año':
+                        return fecha.getFullYear() === ahora.getFullYear();
+                    case 'todas':
+                        // Mostrar TODAS las reservas sin importar la fecha
+                        return true;
+                    default:
+                        return true;
+                }
+            });
+        }
+
+        function actualizarDashboard() {
+            const reservasFiltradas = filtrarPorPeriodo(reservas);
+            const pagosFiltrados = filtrarPorPeriodo(pagos, 'fechaPago');
+
+            console.log(`📊 Dashboard actualizado - Período: ${periodoActual}`);
+            console.log(`   Reservas filtradas: ${reservasFiltradas.length}/${reservas.length}`);
+            console.log(`   Pagos filtrados: ${pagosFiltrados.length}/${pagos.length}`);
+
+            // Actualizar estadísticas
+            actualizarEstadisticas(reservasFiltradas, pagosFiltrados);
+            
+            // Actualizar gráficos
+            actualizarGraficos(reservasFiltradas, pagosFiltrados);
+            
+            // Actualizar tablas
+            actualizarTablas(reservasFiltradas);
+        }
+
+        function actualizarEstadisticas(reservasFiltradas, pagosFiltrados) {
+            // Total Reservas
+            document.getElementById('totalReservas').textContent = reservasFiltradas.length;
+            
+            // Ingresos Totales
+            const ingresos = pagosFiltrados.reduce((sum, p) => sum + (parseFloat(p.monto) || 0), 0);
+            document.getElementById('totalIngresos').textContent = `$${ingresos.toFixed(2)}`;
+            
+            // Tasa de Ocupación (simplificado)
+            const horasTotales = canchas.length * 16 * (periodoActual === 'hoy' ? 1 : 7);
+            const horasOcupadas = reservasFiltradas.length;
+            const tasaOcupacion = horasTotales > 0 ? ((horasOcupadas / horasTotales) * 100).toFixed(1) : 0;
+            document.getElementById('tasaOcupacion').textContent = `${tasaOcupacion}%`;
+            
+            // Clientes Activos
+            const clientesUnicos = new Set(reservasFiltradas.map(r => r.usuario?.id).filter(Boolean));
+            document.getElementById('clientesActivos').textContent = clientesUnicos.size;
+        }
+
+        function actualizarGraficos(reservasFiltradas, pagosFiltrados) {
+            crearGraficoReservasPorDia(reservasFiltradas);
+            crearGraficoEstados(reservasFiltradas);
+            crearGraficoIngresos(pagosFiltrados);
+            crearGraficoCanchas(reservasFiltradas);
+        }
+
+        function crearGraficoReservasPorDia(reservasFiltradas) {
+            const ctx = document.getElementById('reservasPorDiaChart');
+            if (window.reservasPorDiaChart) window.reservasPorDiaChart.destroy();
+
+            const dias = {};
+            reservasFiltradas.forEach(r => {
+                try {
+                    let fecha;
+                    if (Array.isArray(r.fechaReserva)) {
+                        fecha = new Date(r.fechaReserva[0], r.fechaReserva[1] - 1, r.fechaReserva[2]);
+                    } else if (r.fechaReserva?.year) {
+                        fecha = new Date(r.fechaReserva.year, r.fechaReserva.month - 1, r.fechaReserva.day);
+                    } else {
+                        fecha = new Date(r.fechaReserva);
+                    }
+                    
+                    const diaStr = fecha.toLocaleDateString('es-ES', { weekday: 'short' });
+                    dias[diaStr] = (dias[diaStr] || 0) + 1;
+                } catch (e) {
+                    console.warn('Error procesando fecha:', r.fechaReserva, e);
+                }
+            });
+
+            console.log('📅 Reservas por día:', dias);
+
+            window.reservasPorDiaChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(dias).length > 0 ? Object.keys(dias) : ['Sin datos'],
+                    datasets: [{
+                        label: 'Reservas',
+                        data: Object.keys(dias).length > 0 ? Object.values(dias) : [0],
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function crearGraficoEstados(reservasFiltradas) {
+            const ctx = document.getElementById('estadosChart');
+            if (window.estadosChart) window.estadosChart.destroy();
+
+            const estados = {};
+            reservasFiltradas.forEach(r => {
+                const estado = r.estado || 'Desconocido';
+                estados[estado] = (estados[estado] || 0) + 1;
+            });
+
+            console.log('📊 Estados:', estados);
+
+            window.estadosChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(estados).length > 0 ? Object.keys(estados) : ['Sin datos'],
+                    datasets: [{
+                        data: Object.keys(estados).length > 0 ? Object.values(estados) : [1],
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.8)',
+                            'rgba(251, 191, 36, 0.8)',
+                            'rgba(239, 68, 68, 0.8)',
+                            'rgba(59, 130, 246, 0.8)',
+                            'rgba(156, 163, 175, 0.8)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function crearGraficoIngresos(pagosFiltrados) {
+            const ctx = document.getElementById('ingresosChart');
+            if (window.ingresosChart) window.ingresosChart.destroy();
+
+            const ingresosPorDia = {};
+            pagosFiltrados.forEach(p => {
+                try {
+                    let fecha;
+                    if (Array.isArray(p.fechaPago)) {
+                        fecha = new Date(p.fechaPago[0], p.fechaPago[1] - 1, p.fechaPago[2]);
+                    } else if (p.fechaPago?.year) {
+                        fecha = new Date(p.fechaPago.year, p.fechaPago.month - 1, p.fechaPago.day);
+                    } else {
+                        fecha = new Date(p.fechaPago);
+                    }
+                    
+                    const diaStr = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+                    const monto = parseFloat(p.monto) || 0;
+                    ingresosPorDia[diaStr] = (ingresosPorDia[diaStr] || 0) + monto;
+                } catch (e) {
+                    console.warn('Error procesando pago:', p, e);
+                }
+            });
+
+            console.log('💰 Ingresos por día:', ingresosPorDia);
+
+            window.ingresosChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(ingresosPorDia).length > 0 ? Object.keys(ingresosPorDia) : ['Sin datos'],
+                    datasets: [{
+                        label: 'Ingresos ($)',
+                        data: Object.keys(ingresosPorDia).length > 0 ? Object.values(ingresosPorDia) : [0],
+                        borderColor: 'rgba(16, 185, 129, 1)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function crearGraficoCanchas(reservasFiltradas) {
+            const ctx = document.getElementById('canchasChart');
+            if (window.canchasChart) window.canchasChart.destroy();
+
+            const reservasPorCancha = {};
+            reservasFiltradas.forEach(r => {
+                const nombreCancha = r.cancha?.nombre || 'Desconocida';
+                reservasPorCancha[nombreCancha] = (reservasPorCancha[nombreCancha] || 0) + 1;
+            });
+
+            console.log('🏟️ Canchas más reservadas:', reservasPorCancha);
+
+            window.canchasChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(reservasPorCancha).length > 0 ? Object.keys(reservasPorCancha) : ['Sin datos'],
+                    datasets: [{
+                        label: 'Reservas',
+                        data: Object.keys(reservasPorCancha).length > 0 ? Object.values(reservasPorCancha) : [0],
+                        backgroundColor: 'rgba(139, 92, 246, 0.8)',
+                        borderColor: 'rgba(139, 92, 246, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function actualizarTablas(reservasFiltradas) {
+            // Clientes Frecuentes
+            const clientesCount = {};
+            reservasFiltradas.forEach(r => {
+                if (r.usuario?.id) {
+                    clientesCount[r.usuario.id] = (clientesCount[r.usuario.id] || 0) + 1;
+                }
+            });
+
+            const topClientes = Object.entries(clientesCount)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+
+            const tbody = document.getElementById('clientesFrecuentesTable');
+            tbody.innerHTML = topClientes.map(([usuarioId, count]) => {
+                const usuario = usuarios.find(u => u.id === parseInt(usuarioId));
+                if (!usuario) return '';
+                
+                const ultimaReserva = reservasFiltradas
+                    .filter(r => r.usuario?.id === parseInt(usuarioId))
+                    .sort((a, b) => {
+                        const fechaA = Array.isArray(a.fechaReserva) ? new Date(a.fechaReserva[0], a.fechaReserva[1] - 1, a.fechaReserva[2]) : new Date(a.fechaReserva);
+                        const fechaB = Array.isArray(b.fechaReserva) ? new Date(b.fechaReserva[0], b.fechaReserva[1] - 1, b.fechaReserva[2]) : new Date(b.fechaReserva);
+                        return fechaB - fechaA;
+                    })[0];
+                
+                let ultimaFecha = '-';
+                if (ultimaReserva) {
+                    try {
+                        if (Array.isArray(ultimaReserva.fechaReserva)) {
+                            ultimaFecha = new Date(ultimaReserva.fechaReserva[0], ultimaReserva.fechaReserva[1] - 1, ultimaReserva.fechaReserva[2]).toLocaleDateString('es-ES');
+                        } else {
+                            ultimaFecha = new Date(ultimaReserva.fechaReserva).toLocaleDateString('es-ES');
+                        }
+                    } catch (e) {}
+                }
+                
+                return `
+                    <tr>
+                        <td><strong>${usuario.nombre} ${usuario.apellido || ''}</strong></td>
+                        <td>${usuario.correo}</td>
+                        <td><strong>${count}</strong></td>
+                        <td>${ultimaFecha}</td>
+                        <td><span class="badge success">Activo</span></td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="5" style="text-align: center;">No hay datos disponibles</td></tr>';
+
+            // Próximas Reservas
+            const proximasReservas = reservas
+                .filter(r => new Date(r.fechaReserva) >= new Date())
+                .sort((a, b) => new Date(a.fechaReserva) - new Date(b.fechaReserva))
+                .slice(0, 5);
+
+            const tbodyProximas = document.getElementById('proximasReservasTable');
+            tbodyProximas.innerHTML = proximasReservas.map(r => {
+                const estadoClass = r.estado?.includes('Confirmad') ? 'success' : 
+                                   r.estado?.includes('Pendiente') ? 'warning' : 'danger';
+                
+                // Formatear fecha
+                let fechaStr = '-';
+                try {
+                    if (Array.isArray(r.fechaReserva)) {
+                        fechaStr = new Date(r.fechaReserva[0], r.fechaReserva[1] - 1, r.fechaReserva[2]).toLocaleDateString('es-ES');
+                    } else if (r.fechaReserva?.year) {
+                        fechaStr = new Date(r.fechaReserva.year, r.fechaReserva.month - 1, r.fechaReserva.day).toLocaleDateString('es-ES');
+                    } else {
+                        fechaStr = new Date(r.fechaReserva).toLocaleDateString('es-ES');
+                    }
+                } catch (e) {}
+                
+                // Formatear hora
+                let horaStr = '-';
+                try {
+                    if (Array.isArray(r.horaInicio)) {
+                        horaStr = `${String(r.horaInicio[0]).padStart(2, '0')}:${String(r.horaInicio[1] || 0).padStart(2, '0')}`;
+                    } else if (r.horaInicio?.hour !== undefined) {
+                        horaStr = `${String(r.horaInicio.hour).padStart(2, '0')}:${String(r.horaInicio.minute || 0).padStart(2, '0')}`;
+                    } else if (typeof r.horaInicio === 'string') {
+                        horaStr = r.horaInicio.substring(0, 5);
+                    }
+                } catch (e) {}
+                
+                return `
+                    <tr>
+                        <td>${fechaStr}</td>
+                        <td><strong>${horaStr}</strong></td>
+                        <td>${r.cancha?.nombre || '-'}</td>
+                        <td>${r.usuario?.nombre || '-'} ${r.usuario?.apellido || ''}</td>
+                        <td><span class="badge ${estadoClass}">${r.estado || 'Pendiente'}</span></td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="5" style="text-align: center;">No hay reservas próximas</td></tr>';
+        }
+
+        function obtenerSemana(fecha) {
+            const inicioAno = new Date(fecha.getFullYear(), 0, 1);
+            const dias = Math.floor((fecha - inicioAno) / (24 * 60 * 60 * 1000));
+            return `Sem ${Math.ceil((dias + inicioAno.getDay() + 1) / 7)}`;
+        }
+    </script>
+</body>
+</html>

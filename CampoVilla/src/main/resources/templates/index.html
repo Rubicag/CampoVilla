@@ -1,11 +1,348 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <title>Inicio - CampoVilla</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inicio - Campo Villa</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            color: #ef4444;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logout-btn:hover {
+            color: #dc2626;
+            background: #fef2f2;
+            border-radius: 0.5rem;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            color: #ef4444;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logout-btn:hover {
+            color: #dc2626;
+            background: #fef2f2;
+            border-radius: 0.5rem;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .hero-section {
+            max-width: 1400px;
+            margin: 3rem auto;
+            padding: 0 2rem;
+            animation: fadeIn 0.6s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-card {
+            background: white;
+            border-radius: 2rem;
+            padding: 3rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        .welcome-card h1 {
+            font-size: 3rem;
+            color: #1f2937;
+            margin-bottom: 1rem;
+            font-weight: 800;
+        }
+
+        .welcome-card p {
+            font-size: 1.3rem;
+            color: #6b7280;
+            margin-bottom: 2rem;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .action-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .action-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .action-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 1.5rem;
+            border-radius: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: white;
+        }
+
+        .action-icon.calendar { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .action-icon.field { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .action-icon.booking { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .action-icon.payment { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .action-icon.reports { background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); }
+
+        .action-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: #1f2937;
+        }
+
+        .action-card p {
+            color: #6b7280;
+            font-size: 1rem;
+        }
+
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .stat-box {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-box .number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-box .label {
+            color: #6b7280;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .info-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        .info-banner h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+    </style>
 </head>
 <body>
-    <h1>Bienvenido a CampoVilla</h1>
-    <a th:href="@{/login}">Iniciar sesión</a>
-    <a th:href="@{/registro}">Registrarse</a>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">⚽ Campo Villa</div>
+            <div class="nav-menu">
+                <a th:href="@{/}" class="nav-link active">
+                    <i class="fas fa-home"></i> Inicio
+                </a>
+                <a th:href="@{/calendario}" class="nav-link">
+                    <i class="fas fa-calendar-alt"></i> Calendario
+                </a>
+                <a th:href="@{/cancha}" class="nav-link">
+                    <i class="fas fa-futbol"></i> Canchas
+                </a>
+                <a th:href="@{/reserva}" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> Reservas
+                </a>
+                <a th:href="@{/pago}" class="nav-link">
+                    <i class="fas fa-credit-card"></i> Pagos
+                </a>
+                <a th:href="@{/reporte}" sec:authorize="hasRole('ADMIN')" class="nav-link">
+                    <i class="fas fa-chart-bar"></i> Reportes
+                </a>
+            </div>
+            <div class="user-menu">
+                <span sec:authentication="name"></span>
+                <form th:action="@{/logout}" method="post" style="display: inline;">
+                    <button type="submit" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Salir
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="hero-section">
+        <!-- Welcome Card -->
+        <div class="welcome-card">
+            <h1>¡Bienvenido a Campo Villa! ⚽</h1>
+            <p>Sistema de Gestión de Reservas de Canchas Deportivas</p>
+            <p style="font-size: 1rem; color: #9ca3af;">
+                <i class="fas fa-user-circle"></i> 
+                <span sec:authentication="name">Usuario</span> | 
+                <i class="fas fa-clock"></i> 
+                <span th:text="${#temporals.format(#temporals.createNow(), 'EEEE, dd MMMM yyyy')}"></span>
+            </p>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <a th:href="@{/calendario}" class="action-card">
+                <div class="action-icon calendar">
+                    <i class="fas fa-calendar-alt"></i>
+                </div>
+                <h3>Calendario</h3>
+                <p>Ver disponibilidad de canchas en tiempo real</p>
+            </a>
+
+            <a th:href="@{/cancha}" class="action-card">
+                <div class="action-icon field">
+                    <i class="fas fa-futbol"></i>
+                </div>
+                <h3>Canchas</h3>
+                <p>Gestionar canchas y tarifas</p>
+            </a>
+
+            <a th:href="@{/reserva}" class="action-card">
+                <div class="action-icon booking">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <h3>Reservas</h3>
+                <p>Crear y administrar reservas</p>
+            </a>
+
+            <a th:href="@{/pago}" class="action-card">
+                <div class="action-icon payment">
+                    <i class="fas fa-credit-card"></i>
+                </div>
+                <h3>Pagos</h3>
+                <p>Registrar y consultar pagos</p>
+            </a>
+
+            <a th:href="@{/reporte}" sec:authorize="hasRole('ADMIN')" class="action-card">
+                <div class="action-icon reports">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3>Reportes</h3>
+                <p>Dashboard con estadísticas y análisis</p>
+            </a>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="stats-overview">
+            <div class="stat-box">
+                <div class="number" id="totalReservasHoy">-</div>
+                <div class="label">Reservas Hoy</div>
+            </div>
+            <div class="stat-box">
+                <div class="number" id="totalCanchas">-</div>
+                <div class="label">Canchas Activas</div>
+            </div>
+            <div class="stat-box">
+                <div class="number" id="reservasPendientes">-</div>
+                <div class="label">Pendientes</div>
+            </div>
+            <div class="stat-box">
+                <div class="number" id="ingresosHoy">-</div>
+                <div class="label">Ingresos Hoy</div>
+            </div>
+        </div>
+
+        <!-- Info Banner -->
+        <div class="info-banner">
+            <h3><i class="fas fa-info-circle"></i> Sistema Operativo</h3>
+            <p>Todas las funcionalidades están disponibles. Para ver el análisis completo, visita la sección de <strong>Reportes</strong>.</p>
+        </div>
+    </div>
+
+    <script>
+        // Cargar datos del día
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const [reservas, canchas, pagos] = await Promise.all([
+                    fetch('/reserva/api').then(r => r.json()),
+                    fetch('/cancha/api').then(r => r.json()),
+                    fetch('/pago/api').then(r => r.json())
+                ]);
+
+                const hoy = new Date().toISOString().split('T')[0];
+                
+                // Reservas de hoy
+                const reservasHoy = reservas.filter(r => r.fechaReserva?.startsWith(hoy));
+                document.getElementById('totalReservasHoy').textContent = reservasHoy.length;
+
+                // Canchas activas
+                const canchasActivas = canchas.filter(c => c.estado === 'Disponible');
+                document.getElementById('totalCanchas').textContent = canchasActivas.length;
+
+                // Reservas pendientes
+                const pendientes = reservas.filter(r => r.estado === 'Pendiente');
+                document.getElementById('reservasPendientes').textContent = pendientes.length;
+
+                // Ingresos de hoy
+                const pagosHoy = pagos.filter(p => p.fechaPago?.startsWith(hoy));
+                const ingresos = pagosHoy.reduce((sum, p) => sum + (parseFloat(p.monto) || 0), 0);
+                document.getElementById('ingresosHoy').textContent = '$' + ingresos.toFixed(0);
+
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+                // Mostrar 0 en caso de error
+                document.getElementById('totalReservasHoy').textContent = '0';
+                document.getElementById('totalCanchas').textContent = '0';
+                document.getElementById('reservasPendientes').textContent = '0';
+                document.getElementById('ingresosHoy').textContent = '$0';
+            }
+        });
+    </script>
 </body>
 </html>

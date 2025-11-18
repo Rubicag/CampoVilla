@@ -1,10 +1,968 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <title>Cancha - CampoVilla</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title>Gestión de Canchas - Campo Villa</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Estilos del modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 3% auto;
+            padding: 0;
+            border-radius: 1.5rem;
+            width: 90%;
+            max-width: 700px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideDown 0.3s ease;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 1.5rem 1.5rem 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .close {
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .close:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+        
+        .modal-body {
+            padding: 2rem;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        /* Filtros */
+        .filters-section {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .filter-group label {
+            font-size: 0.875rem;
+            color: #6b7280;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn-filter {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-filter:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-reset {
+            background: #f3f4f6;
+            color: #4b5563;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-reset:hover {
+            background: #e5e7eb;
+        }
+        
+        /* Toast notifications */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 10000;
+            min-width: 300px;
+            animation: slideInRight 0.3s ease;
+        }
+        
+        .toast.success {
+            border-left: 4px solid #10b981;
+        }
+        
+        .toast.error {
+            border-left: 4px solid #ef4444;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .canchas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .cancha-card {
+            background: white;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .cancha-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .cancha-header {
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            position: relative;
+        }
+        
+        .cancha-tipo {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255,255,255,0.25);
+            backdrop-filter: blur(10px);
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .cancha-nombre {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .cancha-ubicacion {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            opacity: 0.95;
+        }
+        
+        .cancha-body {
+            padding: 1.5rem;
+        }
+        
+        .cancha-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .precio-tag {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 0.75rem 1.25rem;
+            border-radius: 1rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+        
+        .estado-disponible {
+            background: #dcfce7;
+            color: #166534;
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .estado-ocupada {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .estado-mantenimiento {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .cancha-actions {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        
+        .form-modern {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .form-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.75rem;
+        }
+        
+        .form-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        input.error,
+        select.error {
+            border-color: #ef4444 !important;
+        }
+    </style>
 </head>
 <body>
-    <h2>Información de la cancha</h2>
-    <!-- Detalles de la cancha -->
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-futbol"></i> Campo Villa
+            </div>
+            <div class="nav-menu">
+                <a th:href="@{/}" class="nav-link">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a th:href="@{/calendario}" class="nav-link">
+                    <i class="fas fa-calendar-alt"></i> Calendario
+                </a>
+                <a th:href="@{/cancha}" class="nav-link active">
+                    <i class="fas fa-futbol"></i> Canchas
+                </a>
+                <a th:href="@{/reserva}" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> Reservas
+                </a>
+                <a th:href="@{/pago}" class="nav-link">
+                    <i class="fas fa-credit-card"></i> Pagos
+                </a>
+                <a th:href="@{/reporte}" sec:authorize="hasRole('ADMIN')" class="nav-link">
+                    <i class="fas fa-chart-bar"></i> Reportes
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div style="max-width: 1600px; margin: 2rem auto; padding: 0 2rem;">
+        <!-- Header -->
+        <div style="margin-bottom: 2rem; text-align: center;">
+            <h1 style="font-size: 2.5rem; color: white; margin-bottom: 0.5rem;">
+                <i class="fas fa-futbol" style="color: white;"></i> Gestión de Canchas
+            </h1>
+            <p style="color: white; font-size: 1.1rem;">
+                Administra tus canchas deportivas de forma eficiente
+            </p>
+        </div>
+
+        <!-- Filtros -->
+        <div class="filters-section">
+            <h3 style="margin: 0 0 1rem 0; color: #1f2937; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-filter"></i> Filtros de Búsqueda
+            </h3>
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label><i class="fas fa-search"></i> Buscar por nombre</label>
+                    <input type="text" id="filterNombre" placeholder="Nombre de la cancha...">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-toggle-on"></i> Estado</label>
+                    <select id="filterEstado">
+                        <option value="">Todos los estados</option>
+                        <option value="Disponible">Disponible</option>
+                        <option value="Ocupada">Ocupada</option>
+                        <option value="Mantenimiento">Mantenimiento</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-dollar-sign"></i> Precio mínimo</label>
+                    <input type="number" id="filterPrecioMin" placeholder="0" min="0" step="0.01">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-dollar-sign"></i> Precio máximo</label>
+                    <input type="number" id="filterPrecioMax" placeholder="1000" min="0" step="0.01">
+                </div>
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                <button class="btn-filter" onclick="aplicarFiltros()">
+                    <i class="fas fa-search"></i> Aplicar Filtros
+                </button>
+                <button class="btn-reset" onclick="limpiarFiltros()">
+                    <i class="fas fa-times"></i> Limpiar
+                </button>
+            </div>
+        </div>
+
+        <!-- Grid de Canchas -->
+        <div class="canchas-grid" id="canchasGrid">
+            <div class="cancha-card" th:each="cancha : ${canchas}" 
+                 th:attr="data-nombre=${cancha.nombre}, data-estado=${cancha.estado}, data-precio=${cancha.precioHora}">
+                <div class="cancha-header">
+                    <div class="cancha-tipo" th:text="${cancha.tipoCancha != null ? cancha.tipoCancha.nombre : 'N/A'}">
+                        Fútbol 7
+                    </div>
+                    <div class="cancha-nombre" th:text="${cancha.nombre}">
+                        Cancha Principal
+                    </div>
+                    <div class="cancha-ubicacion">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span th:text="${cancha.ubicacion}">Zona Norte</span>
+                    </div>
+                </div>
+                
+                <div class="cancha-body">
+                    <div class="cancha-info">
+                        <div>
+                            <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.25rem;">
+                                <i class="fas fa-ruler-combined"></i> Tamaño
+                            </div>
+                            <div style="font-weight: 600; color: #1f2937;" th:text="${cancha.tamanoCancha != null ? cancha.tamanoCancha.descripcion : 'N/A'}">
+                                Mediana
+                            </div>
+                        </div>
+                        <div class="precio-tag">
+                            $<span th:text="${cancha.precioHora}">50</span>/h
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <span th:class="${cancha.estado == 'Disponible' ? 'estado-disponible' : 
+                                        (cancha.estado == 'Ocupada' ? 'estado-ocupada' : 'estado-mantenimiento')}" 
+                              th:text="${cancha.estado}">
+                            <i class="fas fa-circle" style="font-size: 0.5rem;"></i> Disponible
+                        </span>
+                    </div>
+                    
+                    <div class="cancha-actions">
+                        <button class="btn-secondary" th:onclick="'editarCancha(' + ${cancha.id} + ')'" style="flex: 1;">
+                            <i class="fas fa-edit"></i> Editar
+                        </button>
+                        <button class="btn-danger" th:onclick="'deleteCancha(' + ${cancha.id} + ')'" style="flex: 1;">
+                            <i class="fas fa-trash"></i> Eliminar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario de Nueva Cancha -->
+        <div class="form-modern">
+            <div class="form-header">
+                <div class="form-icon">
+                    <i class="fas fa-plus-circle"></i>
+                </div>
+                <div class="form-title">Agregar Nueva Cancha</div>
+            </div>
+            
+            <form id="canchaForm">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+                    <div>
+                        <label for="nombre">
+                            <i class="fas fa-tag"></i> Nombre de la Cancha *
+                        </label>
+                        <input type="text" id="nombre" name="nombre" placeholder="Ej: Cancha Principal" required>
+                        <span class="error-message" id="errorNombre">El nombre es requerido</span>
+                    </div>
+                    <div>
+                        <label for="tipoCancha">
+                            <i class="fas fa-basketball-ball"></i> Tipo de Cancha *
+                        </label>
+                        <input type="text" id="tipoCancha" name="tipoCancha" placeholder="Ej: Fútbol 7" required>
+                        <span class="error-message" id="errorTipo">El tipo es requerido</span>
+                    </div>
+                    <div>
+                        <label for="tamanoCancha">
+                            <i class="fas fa-ruler-combined"></i> Tamaño *
+                        </label>
+                        <select id="tamanoCancha" name="tamanoCancha" required>
+                            <option value="">Seleccionar tamaño</option>
+                            <option value="Pequeña">Pequeña</option>
+                            <option value="Mediana">Mediana</option>
+                            <option value="Grande">Grande</option>
+                        </select>
+                        <span class="error-message" id="errorTamano">Selecciona un tamaño</span>
+                    </div>
+                    <div>
+                        <label for="ubicacion">
+                            <i class="fas fa-map-marker-alt"></i> Ubicación *
+                        </label>
+                        <input type="text" id="ubicacion" name="ubicacion" placeholder="Ej: Zona Norte" required>
+                        <span class="error-message" id="errorUbicacion">La ubicación es requerida</span>
+                    </div>
+                    <div>
+                        <label for="precioHora">
+                            <i class="fas fa-dollar-sign"></i> Precio por Hora ($) *
+                        </label>
+                        <input type="number" id="precioHora" name="precioHora" step="0.01" placeholder="50.00" required min="0.01">
+                        <span class="error-message" id="errorPrecio">El precio debe ser mayor a 0</span>
+                    </div>
+                    <div>
+                        <label for="estado">
+                            <i class="fas fa-toggle-on"></i> Estado *
+                        </label>
+                        <select id="estado" name="estado" required>
+                            <option value="Disponible">Disponible</option>
+                            <option value="Ocupada">Ocupada</option>
+                            <option value="Mantenimiento">Mantenimiento</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary" style="margin-top: 2rem; width: 100%; padding: 1rem; font-size: 1.1rem;">
+                    <i class="fas fa-check-circle"></i> Agregar Cancha
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Edición -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-edit"></i> Editar Cancha</h2>
+                <span class="close" onclick="cerrarModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <input type="hidden" id="editId" name="id">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                        <div>
+                            <label for="editNombre">
+                                <i class="fas fa-tag"></i> Nombre *
+                            </label>
+                            <input type="text" id="editNombre" name="nombre" required>
+                        </div>
+                        <div>
+                            <label for="editTipoCancha">
+                                <i class="fas fa-basketball-ball"></i> Tipo *
+                            </label>
+                            <input type="text" id="editTipoCancha" name="tipoCancha" required>
+                        </div>
+                        <div>
+                            <label for="editTamanoCancha">
+                                <i class="fas fa-ruler-combined"></i> Tamaño *
+                            </label>
+                            <select id="editTamanoCancha" name="tamanoCancha" required>
+                                <option value="Pequeña">Pequeña</option>
+                                <option value="Mediana">Mediana</option>
+                                <option value="Grande">Grande</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="editUbicacion">
+                                <i class="fas fa-map-marker-alt"></i> Ubicación *
+                            </label>
+                            <input type="text" id="editUbicacion" name="ubicacion" required>
+                        </div>
+                        <div>
+                            <label for="editPrecioHora">
+                                <i class="fas fa-dollar-sign"></i> Precio/Hora *
+                            </label>
+                            <input type="number" id="editPrecioHora" name="precioHora" step="0.01" required min="0.01">
+                        </div>
+                        <div>
+                            <label for="editEstado">
+                                <i class="fas fa-toggle-on"></i> Estado *
+                            </label>
+                            <select id="editEstado" name="estado" required>
+                                <option value="Disponible">Disponible</option>
+                                <option value="Ocupada">Ocupada</option>
+                                <option value="Mantenimiento">Mantenimiento</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                        <button type="submit" class="btn-primary" style="flex: 1; padding: 1rem;">
+                            <i class="fas fa-save"></i> Guardar Cambios
+                        </button>
+                        <button type="button" class="btn-secondary" onclick="cerrarModal()" style="flex: 1; padding: 1rem;">
+                            <i class="fas fa-times"></i> Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <i id="toastIcon" class="fas" style="font-size: 1.5rem;"></i>
+            <div>
+                <div id="toastTitle" style="font-weight: 700; margin-bottom: 0.25rem;"></div>
+                <div id="toastMessage" style="font-size: 0.875rem; color: #6b7280;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    let todasLasCanchas = [];
+    
+    // Cargar canchas al inicio
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.cancha-card');
+        todasLasCanchas = Array.from(cards);
+        
+        // Animación de entrada
+        cards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                card.style.transition = 'all 0.5s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 100 * index);
+        });
+    });
+    
+    // Validación de formulario
+    function validarFormulario(formId) {
+        const form = document.getElementById(formId);
+        const nombre = form.querySelector('[name="nombre"]').value.trim();
+        const tipoCancha = form.querySelector('[name="tipoCancha"]').value.trim();
+        const tamanoCancha = form.querySelector('[name="tamanoCancha"]').value;
+        const ubicacion = form.querySelector('[name="ubicacion"]').value.trim();
+        const precioHora = parseFloat(form.querySelector('[name="precioHora"]').value);
+        
+        let valido = true;
+        
+        // Limpiar errores previos
+        form.querySelectorAll('.error-message').forEach(el => el.classList.remove('show'));
+        form.querySelectorAll('input, select').forEach(el => el.classList.remove('error'));
+        
+        if (!nombre) {
+            mostrarError('errorNombre', 'nombre');
+            valido = false;
+        }
+        
+        if (!tipoCancha) {
+            mostrarError('errorTipo', 'tipoCancha');
+            valido = false;
+        }
+        
+        if (!tamanoCancha) {
+            mostrarError('errorTamano', 'tamanoCancha');
+            valido = false;
+        }
+        
+        if (!ubicacion) {
+            mostrarError('errorUbicacion', 'ubicacion');
+            valido = false;
+        }
+        
+        if (!precioHora || precioHora <= 0) {
+            const errorEl = document.getElementById('errorPrecio');
+            if (errorEl) {
+                errorEl.classList.add('show');
+                form.querySelector('[name="precioHora"]').classList.add('error');
+            }
+            valido = false;
+        }
+        
+        return valido;
+    }
+    
+    function mostrarError(errorId, fieldName) {
+        const errorEl = document.getElementById(errorId);
+        if (errorEl) {
+            errorEl.classList.add('show');
+            const field = document.querySelector(`[name="${fieldName}"]`);
+            if (field) field.classList.add('error');
+        }
+    }
+    
+    // Formulario de creación
+    const form = document.getElementById('canchaForm');
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        if (!validarFormulario('canchaForm')) {
+            mostrarToast('error', 'Error de validación', 'Por favor completa todos los campos correctamente');
+            return;
+        }
+        
+        const formData = new FormData(form);
+        
+        // Transformar los datos correctamente
+        const data = {
+            nombre: formData.get('nombre'),
+            ubicacion: formData.get('ubicacion'),
+            precioHora: parseFloat(formData.get('precioHora')),
+            estado: formData.get('estado')
+        };
+        
+        // Solo enviar tipoCancha y tamanoCancha si son valores válidos
+        const tipoCancha = formData.get('tipoCancha');
+        const tamanoCancha = formData.get('tamanoCancha');
+        
+        if (tipoCancha && tipoCancha.trim() !== '') {
+            data.tipoCancha = { nombre: tipoCancha };
+        }
+        
+        if (tamanoCancha && tamanoCancha.trim() !== '') {
+            data.tamanoCancha = { descripcion: tamanoCancha };
+        }
+        
+        // Obtener token CSRF
+        const token = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+        const header = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+        
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        headers[header] = token;
+        
+        fetch('/cancha/api', {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify(data)
+        })
+        .then(r => {
+            if (r.ok) {
+                mostrarToast('success', '¡Éxito!', 'Cancha creada correctamente');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                return r.text().then(text => {
+                    throw new Error(text || 'No se pudo crear la cancha');
+                });
+            }
+        })
+        .catch(err => {
+            mostrarToast('error', 'Error', err.message || 'Error de conexión con el servidor');
+        });
+    });
+    
+    // Editar cancha
+    function editarCancha(id) {
+        fetch(`/cancha/api/${id}`)
+            .then(r => r.json())
+            .then(cancha => {
+                document.getElementById('editId').value = cancha.id;
+                document.getElementById('editNombre').value = cancha.nombre;
+                document.getElementById('editTipoCancha').value = cancha.tipoCancha?.nombre || '';
+                document.getElementById('editTamanoCancha').value = cancha.tamanoCancha?.descripcion || '';
+                document.getElementById('editUbicacion').value = cancha.ubicacion;
+                document.getElementById('editPrecioHora').value = cancha.precioHora;
+                document.getElementById('editEstado').value = cancha.estado;
+                
+                document.getElementById('editModal').style.display = 'block';
+            })
+            .catch(() => {
+                mostrarToast('error', 'Error', 'No se pudo cargar la información de la cancha');
+            });
+    }
+    
+    // Formulario de edición
+    document.getElementById('editForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const id = document.getElementById('editId').value;
+        const formData = new FormData(this);
+        
+        // Transformar los datos correctamente
+        const data = {
+            nombre: formData.get('nombre'),
+            ubicacion: formData.get('ubicacion'),
+            precioHora: parseFloat(formData.get('precioHora')),
+            estado: formData.get('estado')
+        };
+        
+        // Solo enviar tipoCancha y tamanoCancha si son valores válidos
+        const tipoCancha = formData.get('tipoCancha');
+        const tamanoCancha = formData.get('tamanoCancha');
+        
+        if (tipoCancha && tipoCancha.trim() !== '') {
+            data.tipoCancha = { nombre: tipoCancha };
+        }
+        
+        if (tamanoCancha && tamanoCancha.trim() !== '') {
+            data.tamanoCancha = { descripcion: tamanoCancha };
+        }
+        
+        // Obtener token CSRF
+        const token = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+        const header = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+        
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        headers[header] = token;
+        
+        fetch(`/cancha/api/${id}`, {
+            method: 'PUT',
+            headers: headers,
+            body: JSON.stringify(data)
+        })
+        .then(r => {
+            if (r.ok) {
+                mostrarToast('success', '¡Actualizado!', 'Cancha actualizada correctamente');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                return r.text().then(text => {
+                    throw new Error(text || 'No se pudo actualizar la cancha');
+                });
+            }
+        })
+        .catch(err => {
+            mostrarToast('error', 'Error', err.message || 'Error de conexión con el servidor');
+        });
+    });
+    
+    // Eliminar cancha
+    function deleteCancha(id) {
+        if (confirm('¿Estás seguro de eliminar esta cancha? Esta acción no se puede deshacer.')) {
+            // Obtener token CSRF
+            const token = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+            const header = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+            
+            const headers = {};
+            headers[header] = token;
+            
+            fetch(`/cancha/api/${id}`, { 
+                method: 'DELETE',
+                headers: headers
+            })
+                .then(r => {
+                    if (r.ok) {
+                        mostrarToast('success', '¡Eliminado!', 'Cancha eliminada correctamente');
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        return r.text().then(text => {
+                            throw new Error(text || 'No se pudo eliminar la cancha');
+                        });
+                    }
+                })
+                .catch(err => {
+                    mostrarToast('error', 'Error', err.message || 'Error de conexión con el servidor');
+                });
+        }
+    }
+    
+    // Modal
+    function cerrarModal() {
+        document.getElementById('editModal').style.display = 'none';
+    }
+    
+    window.onclick = function(event) {
+        const modal = document.getElementById('editModal');
+        if (event.target == modal) {
+            cerrarModal();
+        }
+    }
+    
+    // Toast
+    function mostrarToast(tipo, titulo, mensaje) {
+        const toast = document.getElementById('toast');
+        const icon = document.getElementById('toastIcon');
+        const title = document.getElementById('toastTitle');
+        const msg = document.getElementById('toastMessage');
+        
+        toast.className = `toast ${tipo}`;
+        title.textContent = titulo;
+        msg.textContent = mensaje;
+        
+        if (tipo === 'success') {
+            icon.className = 'fas fa-check-circle';
+            icon.style.color = '#10b981';
+        } else {
+            icon.className = 'fas fa-exclamation-circle';
+            icon.style.color = '#ef4444';
+        }
+        
+        toast.style.display = 'block';
+        
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 4000);
+    }
+    
+    // Filtros
+    function aplicarFiltros() {
+        const nombre = document.getElementById('filterNombre').value.toLowerCase();
+        const estado = document.getElementById('filterEstado').value;
+        const precioMin = parseFloat(document.getElementById('filterPrecioMin').value) || 0;
+        const precioMax = parseFloat(document.getElementById('filterPrecioMax').value) || Infinity;
+        
+        const grid = document.getElementById('canchasGrid');
+        let visibles = 0;
+        
+        todasLasCanchas.forEach(card => {
+            const cardNombre = card.dataset.nombre.toLowerCase();
+            const cardEstado = card.dataset.estado;
+            const cardPrecio = parseFloat(card.dataset.precio);
+            
+            const cumpleNombre = !nombre || cardNombre.includes(nombre);
+            const cumpleEstado = !estado || cardEstado === estado;
+            const cumplePrecio = cardPrecio >= precioMin && cardPrecio <= precioMax;
+            
+            if (cumpleNombre && cumpleEstado && cumplePrecio) {
+                card.style.display = 'block';
+                visibles++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        if (visibles === 0) {
+            mostrarToast('error', 'Sin resultados', 'No se encontraron canchas con los filtros aplicados');
+        }
+    }
+    
+    function limpiarFiltros() {
+        document.getElementById('filterNombre').value = '';
+        document.getElementById('filterEstado').value = '';
+        document.getElementById('filterPrecioMin').value = '';
+        document.getElementById('filterPrecioMax').value = '';
+        
+        todasLasCanchas.forEach(card => {
+            card.style.display = 'block';
+        });
+    }
+    
+    // Filtrar en tiempo real cuando se escribe
+    document.getElementById('filterNombre').addEventListener('input', aplicarFiltros);
+    document.getElementById('filterEstado').addEventListener('change', aplicarFiltros);
+    </script>
 </body>
 </html>

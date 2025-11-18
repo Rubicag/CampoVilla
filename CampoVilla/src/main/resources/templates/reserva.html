@@ -1,16 +1,1071 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <title>Reserva - CampoVilla</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title>Gestión de Reservas - Campo Villa</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Estilos de Modal y Toast (igual que cancha.html) */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 2% auto;
+            padding: 0;
+            border-radius: 1.5rem;
+            width: 90%;
+            max-width: 900px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 1.5rem 1.5rem 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .close {
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .close:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+        
+        .modal-body {
+            padding: 2rem;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 10000;
+            min-width: 300px;
+        }
+        
+        .toast.success { border-left: 4px solid #10b981; }
+        .toast.error { border-left: 4px solid #ef4444; }
+        
+        /* Filtros */
+        .filters-section {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .filter-group label {
+            font-size: 0.875rem;
+            color: #6b7280;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .reservas-timeline {
+            max-width: 1000px;
+            margin: 0 auto 3rem;
+        }
+        
+        .reserva-item {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border-left: 5px solid;
+            transition: all 0.3s ease;
+        }
+        
+        .reserva-item.confirmada { border-left-color: #10b981; }
+        .reserva-item.pendiente { border-left-color: #f59e0b; }
+        .reserva-item.cancelada { border-left-color: #ef4444; }
+        
+        .reserva-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        }
+        
+        .reserva-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1rem;
+        }
+        
+        .reserva-id {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        
+        .reserva-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .info-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+        
+        .info-content {
+            flex: 1;
+        }
+        
+        .info-label {
+            font-size: 0.75rem;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+        
+        .info-value {
+            font-size: 0.95rem;
+            color: #1f2937;
+            font-weight: 600;
+        }
+        
+        .reserva-actions {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        input.error,
+        select.error {
+            border-color: #ef4444 !important;
+        }
+        
+        /* Estilos del formulario moderno */
+        .form-modern {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            margin-top: 2rem;
+        }
+        
+        .form-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1.5rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .form-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+        }
+        
+        .form-title {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        
+        .form-modern form {
+            padding: 2rem;
+        }
+        
+        .form-modern label {
+            display: block;
+            color: #374151;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+        
+        .form-modern label i {
+            color: #667eea;
+            margin-right: 0.5rem;
+        }
+        
+        .form-modern input,
+        .form-modern select,
+        .form-modern textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-modern input:focus,
+        .form-modern select:focus,
+        .form-modern textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+    </style>
 </head>
 <body>
-    <h2>Reservar cancha</h2>
-    <form th:action="@{/reserva}" method="post">
-        <input type="date" name="fecha" required />
-        <select name="canchaId">
-            <!-- Opciones de canchas -->
-        </select>
-        <button type="submit">Reservar</button>
-    </form>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-futbol"></i> Campo Villa
+            </div>
+            <div class="nav-menu">
+                <a th:href="@{/}" class="nav-link">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a th:href="@{/calendario}" class="nav-link">
+                    <i class="fas fa-calendar-alt"></i> Calendario
+                </a>
+                <a th:href="@{/cancha}" class="nav-link">
+                    <i class="fas fa-futbol"></i> Canchas
+                </a>
+                <a th:href="@{/reserva}" class="nav-link active">
+                    <i class="fas fa-calendar-check"></i> Reservas
+                </a>
+                <a th:href="@{/pago}" class="nav-link">
+                    <i class="fas fa-credit-card"></i> Pagos
+                </a>
+                <a th:href="@{/reporte}" sec:authorize="hasRole('ADMIN')" class="nav-link">
+                    <i class="fas fa-chart-bar"></i> Reportes
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div style="max-width: 1600px; margin: 2rem auto; padding: 0 2rem;">
+        <!-- Header -->
+        <div style="margin-bottom: 2rem; text-align: center;">
+            <h1 style="font-size: 2.5rem; color: white; margin-bottom: 0.5rem;">
+                <i class="fas fa-calendar-alt" style="color: white;"></i> Mis Reservas
+            </h1>
+            <p style="color: white; font-size: 1.1rem;">
+                Gestiona todas tus reservas de canchas deportivas
+            </p>
+        </div>
+
+        <!-- Filtros -->
+        <div class="filters-section">
+            <h3 style="margin: 0 0 1rem 0; color: #1f2937; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-filter"></i> Filtros de Búsqueda
+            </h3>
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label><i class="fas fa-search"></i> Buscar</label>
+                    <input type="text" id="filterBuscar" placeholder="Usuario, invitado, cancha...">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-toggle-on"></i> Estado</label>
+                    <select id="filterEstado">
+                        <option value="">Todos los estados</option>
+                        <option value="Confirmada">Confirmada</option>
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Cancelada">Cancelada</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar"></i> Desde</label>
+                    <input type="date" id="filterFechaDesde">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar"></i> Hasta</label>
+                    <input type="date" id="filterFechaHasta">
+                </div>
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                <button class="btn-primary" onclick="aplicarFiltros()">
+                    <i class="fas fa-search"></i> Aplicar Filtros
+                </button>
+                <button class="btn-secondary" onclick="limpiarFiltros()">
+                    <i class="fas fa-times"></i> Limpiar
+                </button>
+            </div>
+        </div>
+
+        <!-- Timeline de Reservas -->
+        <div class="reservas-timeline" id="reservasTimeline">
+            <div th:each="reserva : ${reservas}" 
+                 th:class="'reserva-item ' + ${#strings.toLowerCase(reserva.estado)}"
+                 th:attr="data-usuario=${reserva.usuario != null ? reserva.usuario.nombre : ''}, 
+                          data-cancha=${reserva.cancha != null ? reserva.cancha.nombre : ''}, 
+                          data-invitado=${reserva.nombreInvitado}, 
+                          data-estado=${reserva.estado},
+                          data-fecha=${reserva.fechaReserva}">
+                <div class="reserva-header">
+                    <div class="reserva-id">
+                        <i class="fas fa-hashtag"></i> Reserva #<span th:text="${reserva.id}">001</span>
+                    </div>
+                    <span th:class="${reserva.estado == 'Confirmada' ? 'badge badge-success' : 
+                                     (reserva.estado == 'Pendiente' ? 'badge badge-warning' : 'badge badge-danger')}" 
+                          th:text="${reserva.estado}">
+                        Confirmada
+                    </span>
+                </div>
+                
+                <div class="reserva-info">
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Usuario</div>
+                            <div class="info-value" th:text="${reserva.usuario != null ? reserva.usuario.nombre : 'N/A'}">
+                                Juan Pérez
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-futbol"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Cancha</div>
+                            <div class="info-value" th:text="${reserva.cancha != null ? reserva.cancha.nombre : 'N/A'}">
+                                Cancha Principal
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Fecha</div>
+                            <div class="info-value" th:text="${reserva.fechaReserva}">
+                                2025-11-15
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Horario</div>
+                            <div class="info-value">
+                                <span th:text="${reserva.horaInicio}">09:00</span> - 
+                                <span th:text="${reserva.horaFin}">11:00</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-user-friends"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Invitado</div>
+                            <div class="info-value" th:text="${reserva.nombreInvitado}">
+                                María González
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Contacto</div>
+                            <div class="info-value" th:text="${reserva.telefonoInvitado}">
+                                +51 999 999 999
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="reserva-actions">
+                    <button class="btn-secondary" th:onclick="'editarReserva(' + ${reserva.id} + ')'" style="flex: 1;">
+                        <i class="fas fa-edit"></i> Modificar
+                    </button>
+                    <button class="btn-danger" th:onclick="'deleteReserva(' + ${reserva.id} + ')'" style="flex: 1;">
+                        <i class="fas fa-trash"></i> Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario de Nueva Reserva -->
+        <div class="form-modern">
+            <div class="form-header">
+                <div class="form-icon">
+                    <i class="fas fa-calendar-plus"></i>
+                </div>
+                <div class="form-title">Nueva Reserva</div>
+            </div>
+            
+            <form id="reservaForm">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+                    <div>
+                        <label for="usuarioId">
+                            <i class="fas fa-user"></i> Usuario *
+                        </label>
+                        <select id="usuarioId" name="usuario.id" required>
+                            <option value="">Seleccionar usuario...</option>
+                        </select>
+                        <span class="error-message" id="errorUsuario">Selecciona un usuario</span>
+                    </div>
+                    <div>
+                        <label for="canchaId">
+                            <i class="fas fa-futbol"></i> Cancha *
+                        </label>
+                        <select id="canchaId" name="cancha.id" required>
+                            <option value="">Seleccionar cancha...</option>
+                        </select>
+                        <span class="error-message" id="errorCancha">Selecciona una cancha</span>
+                    </div>
+                    <div>
+                        <label for="nombreInvitado">
+                            <i class="fas fa-user-friends"></i> Nombre del Invitado *
+                        </label>
+                        <input type="text" id="nombreInvitado" name="nombreInvitado" 
+                               placeholder="Nombre completo" required>
+                        <span class="error-message" id="errorNombreInvitado">El nombre es requerido</span>
+                    </div>
+                    <div>
+                        <label for="correoInvitado">
+                            <i class="fas fa-envelope"></i> Correo Electrónico *
+                        </label>
+                        <input type="email" id="correoInvitado" name="correoInvitado" 
+                               placeholder="ejemplo@correo.com" required>
+                        <span class="error-message" id="errorCorreo">Email inválido</span>
+                    </div>
+                    <div>
+                        <label for="telefonoInvitado">
+                            <i class="fas fa-phone"></i> Teléfono *
+                        </label>
+                        <input type="tel" id="telefonoInvitado" name="telefonoInvitado" 
+                               placeholder="+51 999 999 999" required pattern="[+]?[0-9\s-]+">
+                        <span class="error-message" id="errorTelefono">Teléfono inválido</span>
+                    </div>
+                    <div>
+                        <label for="fechaReserva">
+                            <i class="fas fa-calendar"></i> Fecha de Reserva *
+                        </label>
+                        <input type="date" id="fechaReserva" name="fechaReserva" required>
+                        <span class="error-message" id="errorFecha">Fecha inválida (no puede ser pasada)</span>
+                    </div>
+                    <div>
+                        <label for="horaInicio">
+                            <i class="fas fa-clock"></i> Hora de Inicio *
+                        </label>
+                        <input type="time" id="horaInicio" name="horaInicio" required>
+                        <span class="error-message" id="errorHoraInicio">Hora inválida</span>
+                    </div>
+                    <div>
+                        <label for="horaFin">
+                            <i class="fas fa-clock"></i> Hora de Fin *
+                        </label>
+                        <input type="time" id="horaFin" name="horaFin" required>
+                        <span class="error-message" id="errorHoraFin">Debe ser posterior a hora de inicio</span>
+                    </div>
+                    <div>
+                        <label for="estado">
+                            <i class="fas fa-toggle-on"></i> Estado *
+                        </label>
+                        <select id="estado" name="estado" required>
+                            <option value="Pendiente">⏳ Pendiente</option>
+                            <option value="Confirmada">✅ Confirmada</option>
+                            <option value="Cancelada">❌ Cancelada</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary" style="margin-top: 2rem; width: 100%; padding: 1rem; font-size: 1.1rem;">
+                    <i class="fas fa-check-circle"></i> Crear Reserva
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Edición -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-edit"></i> Editar Reserva</h2>
+                <span class="close" onclick="cerrarModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <input type="hidden" id="editId" name="id">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                        <div>
+                            <label for="editUsuarioId"><i class="fas fa-user"></i> Usuario *</label>
+                            <select id="editUsuarioId" name="usuario.id" required>
+                                <option value="">Seleccionar...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="editCanchaId"><i class="fas fa-futbol"></i> Cancha *</label>
+                            <select id="editCanchaId" name="cancha.id" required>
+                                <option value="">Seleccionar...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="editNombreInvitado"><i class="fas fa-user-friends"></i> Invitado *</label>
+                            <input type="text" id="editNombreInvitado" name="nombreInvitado" required>
+                        </div>
+                        <div>
+                            <label for="editCorreoInvitado"><i class="fas fa-envelope"></i> Email *</label>
+                            <input type="email" id="editCorreoInvitado" name="correoInvitado" required>
+                        </div>
+                        <div>
+                            <label for="editTelefonoInvitado"><i class="fas fa-phone"></i> Teléfono *</label>
+                            <input type="tel" id="editTelefonoInvitado" name="telefonoInvitado" required>
+                        </div>
+                        <div>
+                            <label for="editFechaReserva"><i class="fas fa-calendar"></i> Fecha *</label>
+                            <input type="date" id="editFechaReserva" name="fechaReserva" required>
+                        </div>
+                        <div>
+                            <label for="editHoraInicio"><i class="fas fa-clock"></i> Hora Inicio *</label>
+                            <input type="time" id="editHoraInicio" name="horaInicio" required>
+                        </div>
+                        <div>
+                            <label for="editHoraFin"><i class="fas fa-clock"></i> Hora Fin *</label>
+                            <input type="time" id="editHoraFin" name="horaFin" required>
+                        </div>
+                        <div>
+                            <label for="editEstado"><i class="fas fa-toggle-on"></i> Estado *</label>
+                            <select id="editEstado" name="estado" required>
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="Confirmada">Confirmada</option>
+                                <option value="Cancelada">Cancelada</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                        <button type="submit" class="btn-primary" style="flex: 1; padding: 1rem;">
+                            <i class="fas fa-save"></i> Guardar Cambios
+                        </button>
+                        <button type="button" class="btn-secondary" onclick="cerrarModal()" style="flex: 1; padding: 1rem;">
+                            <i class="fas fa-times"></i> Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <i id="toastIcon" class="fas" style="font-size: 1.5rem;"></i>
+            <div>
+                <div id="toastTitle" style="font-weight: 700; margin-bottom: 0.25rem;"></div>
+                <div id="toastMessage" style="font-size: 0.875rem; color: #6b7280;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    let todasLasReservas = [];
+    let usuarios = [];
+    let canchas = [];
+    
+    // Cargar datos iniciales
+    document.addEventListener('DOMContentLoaded', function() {
+        const items = document.querySelectorAll('.reserva-item');
+        todasLasReservas = Array.from(items);
+        
+        // Cargar usuarios
+        fetch('/usuario/api')
+            .then(r => {
+                if (!r.ok) throw new Error('Error al cargar usuarios');
+                return r.json();
+            })
+            .then(data => {
+                console.log('Usuarios cargados:', data);
+                usuarios = data;
+                const selectCreate = document.getElementById('usuarioId');
+                const selectEdit = document.getElementById('editUsuarioId');
+                
+                if (data.length === 0) {
+                    selectCreate.innerHTML += '<option value="">No hay usuarios registrados</option>';
+                    selectEdit.innerHTML += '<option value="">No hay usuarios registrados</option>';
+                } else {
+                    data.forEach(u => {
+                        const option = `<option value="${u.id}">${u.nombre} (${u.email})</option>`;
+                        selectCreate.innerHTML += option;
+                        selectEdit.innerHTML += option;
+                    });
+                }
+            })
+            .catch(err => {
+                console.error('Error cargando usuarios:', err);
+                mostrarToast('error', 'Error', 'No se pudieron cargar los usuarios. Verifica que el servidor esté corriendo.');
+            });
+        
+        // Cargar canchas disponibles
+        fetch('/cancha/api/disponibles')
+            .then(r => {
+                if (!r.ok) throw new Error('Error al cargar canchas');
+                return r.json();
+            })
+            .then(data => {
+                console.log('Canchas cargadas:', data);
+                canchas = data;
+                const selectCreate = document.getElementById('canchaId');
+                const selectEdit = document.getElementById('editCanchaId');
+                
+                if (data.length === 0) {
+                    selectCreate.innerHTML += '<option value="">No hay canchas disponibles</option>';
+                    selectEdit.innerHTML += '<option value="">No hay canchas disponibles</option>';
+                } else {
+                    data.forEach(c => {
+                        const option = `<option value="${c.id}">${c.nombre} - S/ ${c.precioHora}/h</option>`;
+                        selectCreate.innerHTML += option;
+                        selectEdit.innerHTML += option;
+                    });
+                }
+            })
+            .catch(err => {
+                console.error('Error cargando canchas:', err);
+                mostrarToast('error', 'Error', 'No se pudieron cargar las canchas. Verifica que el servidor esté corriendo.');
+            });
+        
+        // Animación de entrada
+        items.forEach((item, index) => {
+            item.style.opacity = '0';
+            item.style.transform = 'translateX(-20px)';
+            setTimeout(() => {
+                item.style.transition = 'all 0.5s ease';
+                item.style.opacity = '1';
+                item.style.transform = 'translateX(0)';
+            }, 100 * index);
+        });
+        
+        // Establecer fecha mínima (hoy)
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('fechaReserva').min = today;
+        document.getElementById('editFechaReserva').min = today;
+    });
+    
+    // Validaciones
+    function validarReserva(formId) {
+        const form = document.getElementById(formId);
+        let valido = true;
+        
+        // Limpiar errores
+        form.querySelectorAll('.error-message').forEach(el => el.classList.remove('show'));
+        form.querySelectorAll('input, select').forEach(el => el.classList.remove('error'));
+        
+        // Validar usuario y cancha
+        const usuarioId = form.querySelector('[name="usuario.id"]').value;
+        const canchaId = form.querySelector('[name="cancha.id"]').value;
+        
+        if (!usuarioId) {
+            mostrarError('errorUsuario', 'usuario.id', form);
+            valido = false;
+        }
+        
+        if (!canchaId) {
+            mostrarError('errorCancha', 'cancha.id', form);
+            valido = false;
+        }
+        
+        // Validar fecha no sea pasada
+        const fechaReserva = new Date(form.querySelector('[name="fechaReserva"]').value);
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+        
+        if (fechaReserva < hoy) {
+            mostrarError('errorFecha', 'fechaReserva', form);
+            valido = false;
+        }
+        
+        // Validar horas
+        const horaInicio = form.querySelector('[name="horaInicio"]').value;
+        const horaFin = form.querySelector('[name="horaFin"]').value;
+        
+        if (horaFin <= horaInicio) {
+            mostrarError('errorHoraFin', 'horaFin', form);
+            valido = false;
+        }
+        
+        // Validar email
+        const email = form.querySelector('[name="correoInvitado"]').value;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            mostrarError('errorCorreo', 'correoInvitado', form);
+            valido = false;
+        }
+        
+        // Validar teléfono
+        const telefono = form.querySelector('[name="telefonoInvitado"]').value;
+        if (!/^[+]?[0-9\s-]+$/.test(telefono)) {
+            mostrarError('errorTelefono', 'telefonoInvitado', form);
+            valido = false;
+        }
+        
+        return valido;
+    }
+    
+    function mostrarError(errorId, fieldName, form) {
+        const errorEl = document.getElementById(errorId);
+        if (errorEl) {
+            errorEl.classList.add('show');
+            const field = form.querySelector(`[name="${fieldName}"]`);
+            if (field) field.classList.add('error');
+        }
+    }
+    
+    // Crear reserva
+    document.getElementById('reservaForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        if (!validarReserva('reservaForm')) {
+            mostrarToast('error', 'Error de validación', 'Por favor completa todos los campos correctamente');
+            return;
+        }
+        
+        const formData = new FormData(this);
+        
+        // Validar IDs antes de enviar
+        const usuarioId = parseInt(formData.get('usuario.id'));
+        const canchaId = parseInt(formData.get('cancha.id'));
+        
+        if (!usuarioId || isNaN(usuarioId)) {
+            mostrarToast('error', 'Error', 'Debe seleccionar un usuario válido');
+            return;
+        }
+        
+        if (!canchaId || isNaN(canchaId)) {
+            mostrarToast('error', 'Error', 'Debe seleccionar una cancha válida');
+            return;
+        }
+        
+        const data = {
+            usuario: { id: usuarioId },
+            cancha: { id: canchaId },
+            nombreInvitado: formData.get('nombreInvitado') || '',
+            correoInvitado: formData.get('correoInvitado') || '',
+            telefonoInvitado: formData.get('telefonoInvitado') || '',
+            fechaReserva: formData.get('fechaReserva'),
+            horaInicio: formData.get('horaInicio') + ':00',
+            horaFin: formData.get('horaFin') + ':00',
+            estado: formData.get('estado') || 'Pendiente'
+        };
+        
+        // Obtener token CSRF
+        const token = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+        const header = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+        
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        headers[header] = token;
+        
+        fetch('/reserva/api', {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify(data)
+        })
+        .then(r => {
+            if (r.ok) {
+                mostrarToast('success', '¡Éxito!', 'Reserva creada correctamente');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                return r.text().then(text => {
+                    throw new Error(text);
+                });
+            }
+        })
+        .catch(err => {
+            console.error('Error completo:', err);
+            mostrarToast('error', 'Error', err.message || 'No se pudo crear la reserva');
+        });
+    });
+    
+    // Editar reserva
+    function editarReserva(id) {
+        fetch(`/reserva/api/${id}`)
+            .then(r => r.json())
+            .then(reserva => {
+                document.getElementById('editId').value = reserva.id;
+                document.getElementById('editUsuarioId').value = reserva.usuario?.id || '';
+                document.getElementById('editCanchaId').value = reserva.cancha?.id || '';
+                document.getElementById('editNombreInvitado').value = reserva.nombreInvitado;
+                document.getElementById('editCorreoInvitado').value = reserva.correoInvitado;
+                document.getElementById('editTelefonoInvitado').value = reserva.telefonoInvitado;
+                document.getElementById('editFechaReserva').value = reserva.fechaReserva;
+                document.getElementById('editHoraInicio').value = reserva.horaInicio;
+                document.getElementById('editHoraFin').value = reserva.horaFin;
+                document.getElementById('editEstado').value = reserva.estado;
+                
+                document.getElementById('editModal').style.display = 'block';
+            })
+            .catch(() => {
+                mostrarToast('error', 'Error', 'No se pudo cargar la reserva');
+            });
+    }
+    
+    // Actualizar reserva
+    document.getElementById('editForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const id = document.getElementById('editId').value;
+        const formData = new FormData(this);
+        const data = {
+            usuario: { id: parseInt(formData.get('usuario.id')) },
+            cancha: { id: parseInt(formData.get('cancha.id')) },
+            nombreInvitado: formData.get('nombreInvitado'),
+            correoInvitado: formData.get('correoInvitado'),
+            telefonoInvitado: formData.get('telefonoInvitado'),
+            fechaReserva: formData.get('fechaReserva'),
+            horaInicio: formData.get('horaInicio'),
+            horaFin: formData.get('horaFin'),
+            estado: formData.get('estado')
+        };
+        
+        // Obtener token CSRF
+        const token = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+        const header = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+        
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        headers[header] = token;
+        
+        fetch(`/reserva/api/${id}`, {
+            method: 'PUT',
+            headers: headers,
+            body: JSON.stringify(data)
+        })
+        .then(r => {
+            if (r.ok) {
+                mostrarToast('success', '¡Actualizado!', 'Reserva actualizada correctamente');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                return r.text().then(text => {
+                    throw new Error(text || 'No se pudo actualizar la reserva');
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            mostrarToast('error', 'Error', error.message || 'No se pudo actualizar la reserva');
+        });
+    });
+    
+    // Eliminar reserva
+    function deleteReserva(id) {
+        if (confirm('¿Estás seguro de cancelar esta reserva? Esta acción no se puede deshacer.')) {
+            // Obtener token CSRF
+            const token = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+            const header = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+            
+            const headers = {};
+            headers[header] = token;
+            
+            fetch(`/reserva/api/${id}`, { 
+                method: 'DELETE',
+                headers: headers
+            })
+                .then(r => {
+                    if (r.ok) {
+                        mostrarToast('success', '¡Eliminado!', 'Reserva cancelada correctamente');
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        mostrarToast('error', 'Error', 'No se pudo cancelar la reserva');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    mostrarToast('error', 'Error', 'No se pudo cancelar la reserva');
+                });
+        }
+    }
+    
+    // Modal
+    function cerrarModal() {
+        document.getElementById('editModal').style.display = 'none';
+    }
+    
+    window.onclick = function(event) {
+        if (event.target == document.getElementById('editModal')) {
+            cerrarModal();
+        }
+    }
+    
+    // Toast
+    function mostrarToast(tipo, titulo, mensaje) {
+        const toast = document.getElementById('toast');
+        const icon = document.getElementById('toastIcon');
+        const title = document.getElementById('toastTitle');
+        const msg = document.getElementById('toastMessage');
+        
+        toast.className = `toast ${tipo}`;
+        title.textContent = titulo;
+        msg.textContent = mensaje;
+        
+        if (tipo === 'success') {
+            icon.className = 'fas fa-check-circle';
+            icon.style.color = '#10b981';
+        } else {
+            icon.className = 'fas fa-exclamation-circle';
+            icon.style.color = '#ef4444';
+        }
+        
+        toast.style.display = 'block';
+        setTimeout(() => toast.style.display = 'none', 4000);
+    }
+    
+    // Filtros
+    function aplicarFiltros() {
+        const buscar = document.getElementById('filterBuscar').value.toLowerCase();
+        const estado = document.getElementById('filterEstado').value;
+        const fechaDesde = document.getElementById('filterFechaDesde').value;
+        const fechaHasta = document.getElementById('filterFechaHasta').value;
+        
+        let visibles = 0;
+        
+        todasLasReservas.forEach(item => {
+            const usuario = item.dataset.usuario.toLowerCase();
+            const cancha = item.dataset.cancha.toLowerCase();
+            const invitado = item.dataset.invitado.toLowerCase();
+            const estadoItem = item.dataset.estado;
+            const fecha = item.dataset.fecha;
+            
+            const cumpleBuscar = !buscar || usuario.includes(buscar) || 
+                                 cancha.includes(buscar) || invitado.includes(buscar);
+            const cumpleEstado = !estado || estadoItem === estado;
+            const cumpleFechaDesde = !fechaDesde || fecha >= fechaDesde;
+            const cumpleFechaHasta = !fechaHasta || fecha <= fechaHasta;
+            
+            if (cumpleBuscar && cumpleEstado && cumpleFechaDesde && cumpleFechaHasta) {
+                item.style.display = 'block';
+                visibles++;
+            } else {
+                item.style.display = 'none';
+            }
+        });
+        
+        if (visibles === 0) {
+            mostrarToast('error', 'Sin resultados', 'No se encontraron reservas con los filtros aplicados');
+        }
+    }
+    
+    function limpiarFiltros() {
+        document.getElementById('filterBuscar').value = '';
+        document.getElementById('filterEstado').value = '';
+        document.getElementById('filterFechaDesde').value = '';
+        document.getElementById('filterFechaHasta').value = '';
+        todasLasReservas.forEach(item => item.style.display = 'block');
+    }
+    
+    // Filtrar en tiempo real
+    document.getElementById('filterBuscar').addEventListener('input', aplicarFiltros);
+    document.getElementById('filterEstado').addEventListener('change', aplicarFiltros);
+    </script>
 </body>
 </html>

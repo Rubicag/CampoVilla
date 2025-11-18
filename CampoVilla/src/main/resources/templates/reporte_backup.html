@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes - Campo Villa</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--stat-color-1), var(--stat-color-2));
+        }
+        
+        .stat-card-green::before {
+            --stat-color-1: #10b981;
+            --stat-color-2: #059669;
+        }
+        
+        .stat-card-blue::before {
+            --stat-color-1: #3b82f6;
+            --stat-color-2: #2563eb;
+        }
+        
+        .stat-card-purple::before {
+            --stat-color-1: #8b5cf6;
+            --stat-color-2: #7c3aed;
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-icon-green {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            color: #059669;
+        }
+        
+        .stat-icon-blue {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            color: #2563eb;
+        }
+        
+        .stat-icon-purple {
+            background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+            color: #7c3aed;
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: #6b7280;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-change {
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .stat-change.positive {
+            color: #10b981;
+        }
+        
+        .charts-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        
+        .chart-card h3 {
+            color: #1f2937;
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .table-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .table-header h2 {
+            color: #1f2937;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box input {
+            padding: 0.5rem 1rem 0.5rem 2.5rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            width: 300px;
+            transition: all 0.3s ease;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+        }
+        
+        .modern-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        
+        .modern-table thead {
+            background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+        }
+        
+        .modern-table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        .modern-table th:first-child {
+            border-top-left-radius: 0.5rem;
+        }
+        
+        .modern-table th:last-child {
+            border-top-right-radius: 0.5rem;
+        }
+        
+        .modern-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #f3f4f6;
+            color: #4b5563;
+        }
+        
+        .modern-table tbody tr {
+            transition: all 0.2s ease;
+        }
+        
+        .modern-table tbody tr:hover {
+            background: #f9fafb;
+            transform: scale(1.01);
+        }
+        
+        .id-badge {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            display: inline-block;
+        }
+        
+        .money-value {
+            font-weight: 700;
+            color: #10b981;
+            font-size: 1rem;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-fade-in {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #6b7280;
+        }
+        
+        .loading i {
+            font-size: 2rem;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .btn-export-pdf {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+        
+        .btn-export-pdf:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        }
+        
+        .btn-export-pdf:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">⚽ Campo Villa</div>
+            <div class="nav-menu">
+                <a th:href="@{/}" class="nav-link">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a th:href="@{/calendario}" class="nav-link">
+                    <i class="fas fa-calendar-alt"></i> Calendario
+                </a>
+                <a th:href="@{/cancha}" class="nav-link">
+                    <i class="fas fa-futbol"></i> Canchas
+                </a>
+                <a th:href="@{/reserva}" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> Reservas
+                </a>
+                <a th:href="@{/pago}" class="nav-link">
+                    <i class="fas fa-credit-card"></i> Pagos
+                </a>
+                <a th:href="@{/reporte}" class="nav-link active">
+                    <i class="fas fa-chart-bar"></i> Reportes
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div style="max-width: 1600px; margin: 2rem auto; padding: 0 2rem;">
+        <!-- Header -->
+        <div class="animate-fade-in" style="margin-bottom: 2rem;">
+            <h1 style="color: white; font-size: 2.5rem; margin-bottom: 0.5rem; text-shadow: 0 2px 10px rgba(0,0,0,0.2);">
+                <i class="fas fa-chart-line"></i> Dashboard de Reportes
+            </h1>
+            <p style="color: rgba(255,255,255,0.9); font-size: 1.1rem;">
+                Análisis completo de reservas y pagos del sistema
+            </p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid animate-fade-in" style="animation-delay: 0.1s;">
+            <div class="stat-card stat-card-green">
+                <div class="stat-icon stat-icon-green">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-label">Total Reservas</div>
+                <div class="stat-value" th:text="${reportes.size()}">0</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>Registradas en el sistema</span>
+                </div>
+            </div>
+
+            <div class="stat-card stat-card-blue">
+                <div class="stat-icon stat-icon-blue">
+                    <i class="fas fa-dollar-sign"></i>
+                </div>
+                <div class="stat-label">Ingresos Totales</div>
+                <div class="stat-value">
+                    S/ <span th:text="${T(java.lang.String).format('%.2f', ingresosTotales)}">0.00</span>
+                </div>
+                <div class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>Acumulado total</span>
+                </div>
+            </div>
+
+            <div class="stat-card stat-card-purple">
+                <div class="stat-icon stat-icon-purple">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-label">Pagos Completados</div>
+                <div class="stat-value" th:text="${pagosCompletados}">0</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-check"></i>
+                    <span>Transacciones exitosas</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section animate-fade-in" style="animation-delay: 0.2s;">
+            <div class="chart-card">
+                <h3><i class="fas fa-pie-chart"></i> Distribución de Estados</h3>
+                <canvas id="estadosChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3><i class="fas fa-credit-card"></i> Métodos de Pago</h3>
+                <canvas id="metodosChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-card animate-fade-in" style="animation-delay: 0.3s;">
+            <div class="table-header">
+                <h2><i class="fas fa-table"></i> Detalle de Transacciones</h2>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <button onclick="exportarPDF()" class="btn-export-pdf">
+                        <i class="fas fa-file-pdf"></i> Exportar PDF
+                    </button>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchInput" placeholder="Buscar por usuario, cancha..." onkeyup="filterTable()">
+                    </div>
+                </div>
+            </div>
+            
+            <div style="overflow-x: auto;">
+                <table class="modern-table" id="reportTable">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-hashtag"></i> ID Reserva</th>
+                            <th><i class="fas fa-user"></i> Usuario</th>
+                            <th><i class="fas fa-futbol"></i> Cancha</th>
+                            <th><i class="fas fa-calendar"></i> Fecha</th>
+                            <th><i class="fas fa-info-circle"></i> Estado Reserva</th>
+                            <th><i class="fas fa-receipt"></i> ID Pago</th>
+                            <th><i class="fas fa-money-bill"></i> Monto</th>
+                            <th><i class="fas fa-credit-card"></i> Método</th>
+                            <th><i class="fas fa-check"></i> Estado Pago</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="reporte : ${reportes}">
+                            <td>
+                                <span class="id-badge">#<span th:text="${reporte.reservaId}"></span></span>
+                            </td>
+                            <td>
+                                <strong th:text="${reporte.usuario}"></strong>
+                            </td>
+                            <td>
+                                <i class="fas fa-map-marker-alt" style="color: #10b981;"></i>
+                                <strong th:text="${reporte.cancha}"></strong>
+                            </td>
+                            <td th:text="${reporte.fecha}"></td>
+                            <td>
+                                <span th:class="${reporte.estadoReserva == 'Confirmada' ? 'badge badge-success' : 
+                                                 (reporte.estadoReserva == 'Pendiente' ? 'badge badge-warning' : 'badge badge-danger')}" 
+                                      th:text="${reporte.estadoReserva}"></span>
+                            </td>
+                            <td>
+                                <span style="color: #6b7280; font-size: 0.875rem;">
+                                    #<span th:text="${reporte.pagoId}"></span>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="money-value">
+                                    S/ <span th:text="${T(java.lang.String).format('%.2f', reporte.monto)}"></span>
+                                </span>
+                            </td>
+                            <td>
+                                <i class="fas fa-credit-card" style="color: #3b82f6; margin-right: 0.25rem;"></i>
+                                <span th:text="${reporte.metodoPago}"></span>
+                            </td>
+                            <td>
+                                <span th:class="${reporte.estadoPago == 'Completado' ? 'badge badge-success' : 
+                                                 (reporte.estadoPago == 'Pendiente' ? 'badge badge-warning' : 'badge badge-danger')}" 
+                                      th:text="${reporte.estadoPago}"></span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        // Datos del servidor
+        /*<![CDATA[*/
+        const reportes = /*[[${reportes}]]*/ [];
+        /*]]>*/
+
+        // Función para exportar PDF
+        function exportarPDF() {
+            window.location.href = '/reporte/exportar-pdf';
+        }
+
+        // Función de búsqueda en tabla
+        function filterTable() {
+            const input = document.getElementById('searchInput');
+            const filter = input.value.toUpperCase();
+            const table = document.getElementById('reportTable');
+            const tr = table.getElementsByTagName('tr');
+
+            for (let i = 1; i < tr.length; i++) {
+                let txtValue = tr[i].textContent || tr[i].innerText;
+                if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                    tr[i].style.display = '';
+                } else {
+                    tr[i].style.display = 'none';
+                }
+            }
+        }
+
+        // Procesar datos para gráficos
+        const estadosReserva = {};
+        const metodosPago = {};
+
+        reportes.forEach(r => {
+            // Contar estados de reserva
+            estadosReserva[r.estadoReserva] = (estadosReserva[r.estadoReserva] || 0) + 1;
+            
+            // Contar métodos de pago
+            if (r.metodoPago) {
+                metodosPago[r.metodoPago] = (metodosPago[r.metodoPago] || 0) + 1;
+            }
+        });
+
+        // Configuración común para gráficos
+        const chartConfig = {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        font: {
+                            size: 12,
+                            family: "'Segoe UI', sans-serif"
+                        }
+                    }
+                }
+            }
+        };
+
+        // Gráfico de Estados de Reserva
+        const ctxEstados = document.getElementById('estadosChart').getContext('2d');
+        new Chart(ctxEstados, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(estadosReserva),
+                datasets: [{
+                    data: Object.values(estadosReserva),
+                    backgroundColor: [
+                        'rgba(16, 185, 129, 0.8)',  // Verde - Confirmada
+                        'rgba(245, 158, 11, 0.8)',  // Amarillo - Pendiente
+                        'rgba(239, 68, 68, 0.8)'    // Rojo - Cancelada
+                    ],
+                    borderColor: [
+                        'rgb(16, 185, 129)',
+                        'rgb(245, 158, 11)',
+                        'rgb(239, 68, 68)'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                ...chartConfig,
+                plugins: {
+                    ...chartConfig.plugins,
+                    title: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        // Gráfico de Métodos de Pago
+        const ctxMetodos = document.getElementById('metodosChart').getContext('2d');
+        new Chart(ctxMetodos, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(metodosPago),
+                datasets: [{
+                    label: 'Cantidad de Pagos',
+                    data: Object.values(metodosPago),
+                    backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                    borderColor: 'rgb(59, 130, 246)',
+                    borderWidth: 2,
+                    borderRadius: 8,
+                }]
+            },
+            options: {
+                ...chartConfig,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1,
+                            font: {
+                                size: 11
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            font: {
+                                size: 11
+                            }
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        // Animación de números contadores
+        function animateValue(element, start, end, duration) {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const value = Math.floor(progress * (end - start) + start);
+                element.textContent = value;
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // Animar contadores al cargar
+        window.addEventListener('load', () => {
+            const statValues = document.querySelectorAll('.stat-value');
+            statValues.forEach((el, index) => {
+                const finalValue = parseInt(el.textContent.replace(/[^0-9]/g, '')) || 0;
+                if (finalValue > 0 && !el.textContent.includes('.')) {
+                    animateValue(el, 0, finalValue, 1000 + (index * 200));
+                }
+            });
+        });
+    </script>
+</body>
+</html>

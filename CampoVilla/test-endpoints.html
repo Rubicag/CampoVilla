@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Endpoints - Campo Villa</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .endpoint {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .endpoint h3 {
+            margin: 0 0 10px 0;
+        }
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .pending { background: #fff3cd; color: #856404; }
+        button {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+            max-height: 200px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test de Endpoints - Campo Villa</h1>
+    <button onclick="testAll()">Probar Todos los Endpoints</button>
+    
+    <div id="results"></div>
+
+    <script>
+        const endpoints = [
+            { name: 'Canchas API', url: '/cancha/api', description: 'Lista de canchas' },
+            { name: 'Reservas API', url: '/reserva/api?size=1000', description: 'Lista de reservas (todas)' },
+            { name: 'Usuarios API', url: '/usuario/api', description: 'Lista de usuarios' },
+            { name: 'Pagos API', url: '/pago/api', description: 'Lista de pagos' },
+            { name: 'Reservas Paginadas', url: '/reserva/api', description: 'Reservas con paginación (default)' }
+        ];
+
+        async function testEndpoint(endpoint) {
+            const resultDiv = document.getElementById(endpoint.name.replace(/\s+/g, '-'));
+            resultDiv.innerHTML = `<span class="status pending">⏳ Probando...</span>`;
+            
+            try {
+                const response = await fetch(endpoint.url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                const dataLength = Array.isArray(data) ? data.length : (data.reservas?.length || 'N/A');
+                
+                resultDiv.innerHTML = `
+                    <span class="status success">✅ OK (Status: ${response.status})</span>
+                    <p>Elementos: ${dataLength}</p>
+                    <details>
+                        <summary>Ver datos (primeros 500 caracteres)</summary>
+                        <pre>${JSON.stringify(data, null, 2).substring(0, 500)}...</pre>
+                    </details>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <span class="status error">❌ ERROR</span>
+                    <p>${error.message}</p>
+                    <p><strong>Posibles causas:</strong></p>
+                    <ul>
+                        <li>El endpoint no está permitido en SecurityConfig</li>
+                        <li>La aplicación no se reinició después de los cambios</li>
+                        <li>Problema de CORS</li>
+                        <li>El servicio no está respondiendo</li>
+                    </ul>
+                `;
+            }
+        }
+
+        function testAll() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '';
+            
+            endpoints.forEach(endpoint => {
+                const div = document.createElement('div');
+                div.className = 'endpoint';
+                div.innerHTML = `
+                    <h3>${endpoint.name}</h3>
+                    <p><strong>URL:</strong> <code>${endpoint.url}</code></p>
+                    <p><strong>Descripción:</strong> ${endpoint.description}</p>
+                    <div id="${endpoint.name.replace(/\s+/g, '-')}">
+                        <span class="status pending">⏳ Esperando...</span>
+                    </div>
+                `;
+                resultsDiv.appendChild(div);
+            });
+            
+            // Probar todos los endpoints
+            endpoints.forEach(endpoint => {
+                setTimeout(() => testEndpoint(endpoint), 100);
+            });
+        }
+
+        // Probar automáticamente al cargar
+        window.onload = testAll;
+    </script>
+</body>
+</html>

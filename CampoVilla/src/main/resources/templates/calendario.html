@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title>Calendario de Reservas - Campo Villa</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .brand-logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #4b5563;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+        }
+
+        .nav-btn:hover {
+            background: #f3f4f6;
+            color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .calendar-header {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .calendar-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .date-selector {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .date-nav-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+        }
+
+        .date-nav-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .current-date {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1f2937;
+            min-width: 250px;
+            text-align: center;
+        }
+
+        .view-selector {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .view-btn {
+            padding: 0.6rem 1.2rem;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .view-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .legend {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 0.3rem;
+        }
+
+        .calendar-grid {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
+        }
+
+        .calendar-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+
+        .calendar-table th {
+            background: #f9fafb;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .time-column {
+            width: 100px;
+            font-weight: 600;
+            color: #6b7280;
+            background: #f9fafb;
+        }
+
+        .cancha-column {
+            min-width: 200px;
+        }
+
+        .calendar-table td {
+            padding: 0.75rem;
+            border: 1px solid #e5e7eb;
+            vertical-align: top;
+            height: 80px;
+            position: relative;
+        }
+
+        .time-slot {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 0.5rem;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 0.5rem;
+        }
+
+        .time-slot:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .slot-disponible {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border: 2px solid #6ee7b7;
+        }
+
+        .slot-ocupado {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border: 2px solid #f87171;
+            cursor: not-allowed;
+        }
+
+        .slot-pendiente {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: 2px solid #fbbf24;
+        }
+
+        .slot-mantenimiento {
+            background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+            border: 2px solid #818cf8;
+            cursor: not-allowed;
+        }
+
+        .slot-info {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .slot-disponible .slot-info {
+            color: #065f46;
+        }
+
+        .slot-ocupado .slot-info {
+            color: #991b1b;
+        }
+
+        .slot-pendiente .slot-info {
+            color: #92400e;
+        }
+
+        .slot-mantenimiento .slot-info {
+            color: #3730a3;
+        }
+
+        .slot-cliente {
+            font-size: 0.7rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 1rem;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-header h2 {
+            color: #1f2937;
+            font-size: 1.5rem;
+        }
+
+        .close {
+            font-size: 2rem;
+            cursor: pointer;
+            color: #9ca3af;
+            transition: all 0.3s ease;
+        }
+
+        .close:hover {
+            color: #ef4444;
+            transform: rotate(90deg);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #6b7280;
+        }
+
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+
+            .calendar-header {
+                padding: 1rem;
+            }
+
+            .current-date {
+                font-size: 1.2rem;
+                min-width: 200px;
+            }
+
+            .calendar-grid {
+                padding: 1rem;
+            }
+
+            .modal-content {
+                margin: 10% 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="brand-logo">
+            <i class="fas fa-futbol"></i>
+            Campo Villa
+        </div>
+        <div class="nav-links">
+            <a href="/index" class="nav-btn">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="/calendario" class="nav-btn" style="background: #f3f4f6; color: #667eea;">
+                <i class="fas fa-calendar-alt"></i> Calendario
+            </a>
+            <a href="/cancha" class="nav-btn">
+                <i class="fas fa-futbol"></i> Canchas
+            </a>
+            <a href="/reserva" class="nav-btn">
+                <i class="fas fa-calendar-check"></i> Reservas
+            </a>
+            <a href="/pago" class="nav-btn">
+                <i class="fas fa-credit-card"></i> Pagos
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Header del Calendario -->
+        <div class="calendar-header">
+            <div class="calendar-controls">
+                <div class="date-selector">
+                    <button class="date-nav-btn" onclick="cambiarSemana(-1)">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <div class="current-date" id="currentDate"></div>
+                    <button class="date-nav-btn" onclick="cambiarSemana(1)">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                    <button class="date-nav-btn" onclick="irAHoy()" title="Ir a hoy">
+                        <i class="fas fa-calendar-day"></i>
+                    </button>
+                </div>
+                <div class="view-selector">
+                    <button class="view-btn active" onclick="cambiarVista('dia')">Día</button>
+                    <button class="view-btn" onclick="cambiarVista('semana')">Semana</button>
+                </div>
+            </div>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color slot-disponible"></div>
+                    <span>Disponible</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color slot-ocupado"></div>
+                    <span>Ocupado</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color slot-pendiente"></div>
+                    <span>Pendiente Pago</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color slot-mantenimiento"></div>
+                    <span>Mantenimiento</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid del Calendario -->
+        <div class="calendar-grid">
+            <div id="loadingCalendar" class="loading">
+                <div class="spinner"></div>
+                <p>Cargando calendario...</p>
+            </div>
+            <table class="calendar-table" id="calendarTable" style="display: none;">
+                <thead id="calendarHeader"></thead>
+                <tbody id="calendarBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal de Reserva Rápida -->
+    <div id="reservaModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-calendar-plus"></i> Nueva Reserva</h2>
+                <span class="close" onclick="cerrarModal()">&times;</span>
+            </div>
+            <form id="reservaRapidaForm" onsubmit="crearReservaRapida(event)">
+                <div class="form-group">
+                    <label>Cancha</label>
+                    <input type="text" id="modalCancha" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Fecha</label>
+                    <input type="date" id="modalFecha" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Hora Inicio</label>
+                    <input type="time" id="modalHoraInicio" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Hora Fin</label>
+                    <input type="time" id="modalHoraFin" required>
+                </div>
+                <div class="form-group">
+                    <label>Usuario</label>
+                    <select id="modalUsuario" required>
+                        <option value="">Seleccionar usuario...</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-check-circle"></i> Crear Reserva
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let fechaActual = new Date();
+        let vistaActual = 'dia';
+        let canchas = [];
+        let reservas = [];
+        let usuarios = [];
+
+        // Configuración CSRF
+        const csrfToken = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', async () => {
+            await cargarDatos();
+            actualizarCalendario();
+        });
+
+        async function cargarDatos() {
+            try {
+                const [canchasRes, reservasRes, usuariosRes] = await Promise.all([
+                    fetch('/cancha/api'),
+                    fetch('/reserva/api?size=1000'), // Obtener todas las reservas
+                    fetch('/usuario/api')
+                ]);
+
+                if (!canchasRes.ok || !reservasRes.ok || !usuariosRes.ok) {
+                    console.error('Error en las respuestas:', {
+                        canchas: canchasRes.status,
+                        reservas: reservasRes.status,
+                        usuarios: usuariosRes.status
+                    });
+                    throw new Error('Error al cargar datos del servidor');
+                }
+
+                canchas = await canchasRes.json();
+                
+                // Manejar respuesta paginada o lista directa
+                const reservasData = await reservasRes.json();
+                if (Array.isArray(reservasData)) {
+                    reservas = reservasData;
+                } else if (reservasData.reservas) {
+                    reservas = reservasData.reservas;
+                } else {
+                    reservas = [];
+                }
+                
+                const usuariosData = await usuariosRes.json();
+                usuarios = Array.isArray(usuariosData) ? usuariosData : (usuariosData.usuarios || []);
+
+                console.log('Datos cargados:', {
+                    canchas: canchas.length,
+                    reservas: reservas.length,
+                    usuarios: usuarios.length
+                });
+
+                // Llenar select de usuarios
+                const selectUsuario = document.getElementById('modalUsuario');
+                selectUsuario.innerHTML = '<option value="">Seleccionar usuario...</option>';
+                usuarios.forEach(u => {
+                    selectUsuario.innerHTML += `<option value="${u.id}">${u.nombre} ${u.apellido || ''}</option>`;
+                });
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+                alert('⚠️ Error al cargar datos del servidor. Por favor, recarga la página.');
+            }
+        }
+
+        function actualizarCalendario() {
+            const loading = document.getElementById('loadingCalendar');
+            const table = document.getElementById('calendarTable');
+            
+            loading.style.display = 'block';
+            table.style.display = 'none';
+
+            setTimeout(() => {
+                if (vistaActual === 'dia') {
+                    renderizarVistaDia();
+                } else {
+                    renderizarVistaSemana();
+                }
+                
+                loading.style.display = 'none';
+                table.style.display = 'table';
+            }, 300);
+        }
+
+        function renderizarVistaDia() {
+            const header = document.getElementById('calendarHeader');
+            const body = document.getElementById('calendarBody');
+            
+            // Actualizar fecha mostrada
+            document.getElementById('currentDate').textContent = 
+                fechaActual.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            // Header
+            header.innerHTML = `
+                <tr>
+                    <th class="time-column">Hora</th>
+                    ${canchas.filter(c => c.estado === 'Disponible').map(c => 
+                        `<th class="cancha-column">${c.nombre}<br><small>${c.tipoCancha?.nombre || ''} - ${c.tamanoCancha?.descripcion || ''}</small></th>`
+                    ).join('')}
+                </tr>
+            `;
+
+            // Body - horarios de 6:00 a 23:00
+            body.innerHTML = '';
+            for (let hora = 6; hora < 23; hora++) {
+                const fila = document.createElement('tr');
+                fila.innerHTML = `<td class="time-column">${hora.toString().padStart(2, '0')}:00</td>`;
+                
+                canchas.filter(c => c.estado === 'Disponible').forEach(cancha => {
+                    const horaInicio = `${hora.toString().padStart(2, '0')}:00:00`;
+                    const reserva = obtenerReserva(cancha.id, fechaActual, horaInicio);
+                    
+                    const td = document.createElement('td');
+                    td.innerHTML = crearSlotHTML(cancha, fechaActual, horaInicio, reserva);
+                    fila.appendChild(td);
+                });
+                
+                body.appendChild(fila);
+            }
+        }
+
+        function renderizarVistaSemana() {
+            const header = document.getElementById('calendarHeader');
+            const body = document.getElementById('calendarBody');
+            
+            // Calcular inicio de semana (lunes)
+            const inicioSemana = new Date(fechaActual);
+            inicioSemana.setDate(fechaActual.getDate() - fechaActual.getDay() + 1);
+
+            // Actualizar fecha mostrada
+            const finSemana = new Date(inicioSemana);
+            finSemana.setDate(inicioSemana.getDate() + 6);
+            document.getElementById('currentDate').textContent = 
+                `${inicioSemana.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} - ${finSemana.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+
+            // Header con días de la semana
+            let headerHTML = '<tr><th class="time-column">Hora</th>';
+            const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+            for (let i = 0; i < 7; i++) {
+                const fecha = new Date(inicioSemana);
+                fecha.setDate(inicioSemana.getDate() + i);
+                headerHTML += `<th class="cancha-column">${dias[i]} ${fecha.getDate()}</th>`;
+            }
+            headerHTML += '</tr>';
+            header.innerHTML = headerHTML;
+
+            // Body - solo horarios principales
+            body.innerHTML = '';
+            const horasPrincipales = [8, 10, 12, 14, 16, 18, 20, 22];
+            
+            horasPrincipales.forEach(hora => {
+                const fila = document.createElement('tr');
+                fila.innerHTML = `<td class="time-column">${hora.toString().padStart(2, '0')}:00</td>`;
+                
+                for (let i = 0; i < 7; i++) {
+                    const fecha = new Date(inicioSemana);
+                    fecha.setDate(inicioSemana.getDate() + i);
+                    
+                    const td = document.createElement('td');
+                    const reservasHora = reservas.filter(r => {
+                        const fechaReserva = new Date(r.fechaReserva);
+                        return fechaReserva.toDateString() === fecha.toDateString() &&
+                               r.horaInicio?.startsWith(hora.toString().padStart(2, '0'));
+                    });
+                    
+                    if (reservasHora.length > 0) {
+                        td.innerHTML = `<div class="time-slot slot-ocupado">
+                            <div class="slot-info">${reservasHora.length} reserva${reservasHora.length > 1 ? 's' : ''}</div>
+                        </div>`;
+                    } else {
+                        td.innerHTML = `<div class="time-slot slot-disponible" onclick="abrirModalReserva(null, '${fecha.toISOString().split('T')[0]}', '${hora.toString().padStart(2, '0')}:00:00')">
+                            <div class="slot-info">Disponible</div>
+                        </div>`;
+                    }
+                    
+                    fila.appendChild(td);
+                }
+                
+                body.appendChild(fila);
+            });
+        }
+
+        function obtenerReserva(canchaId, fecha, horaInicio) {
+            const fechaStr = fecha.toISOString().split('T')[0];
+            return reservas.find(r => {
+                // Manejar diferentes formatos de fecha
+                let fechaReserva = r.fechaReserva;
+                if (typeof fechaReserva === 'object' && fechaReserva !== null) {
+                    // Si es un array [año, mes, día]
+                    if (Array.isArray(fechaReserva)) {
+                        fechaReserva = `${fechaReserva[0]}-${String(fechaReserva[1]).padStart(2, '0')}-${String(fechaReserva[2]).padStart(2, '0')}`;
+                    } else if (fechaReserva.year) {
+                        // Si es un objeto {year, month, day}
+                        fechaReserva = `${fechaReserva.year}-${String(fechaReserva.month).padStart(2, '0')}-${String(fechaReserva.day).padStart(2, '0')}`;
+                    }
+                } else if (typeof fechaReserva === 'string') {
+                    fechaReserva = fechaReserva.split('T')[0];
+                }
+                
+                // Manejar diferentes formatos de hora
+                let horaReserva = r.horaInicio;
+                if (typeof horaReserva === 'object' && horaReserva !== null) {
+                    // Si es un array [hora, minuto, segundo]
+                    if (Array.isArray(horaReserva)) {
+                        horaReserva = `${String(horaReserva[0]).padStart(2, '0')}:${String(horaReserva[1] || 0).padStart(2, '0')}:${String(horaReserva[2] || 0).padStart(2, '0')}`;
+                    } else if (horaReserva.hour !== undefined) {
+                        // Si es un objeto {hour, minute, second}
+                        horaReserva = `${String(horaReserva.hour).padStart(2, '0')}:${String(horaReserva.minute || 0).padStart(2, '0')}:${String(horaReserva.second || 0).padStart(2, '0')}`;
+                    }
+                }
+                
+                const canchaMatch = r.cancha?.id === canchaId || r.cancha?.idCancha === canchaId;
+                const fechaMatch = fechaReserva === fechaStr;
+                const horaMatch = horaReserva === horaInicio || horaReserva?.startsWith(horaInicio.substring(0, 5));
+                
+                return canchaMatch && fechaMatch && horaMatch;
+            });
+        }
+
+        function crearSlotHTML(cancha, fecha, horaInicio, reserva) {
+            if (!reserva) {
+                return `<div class="time-slot slot-disponible" onclick="abrirModalReserva(${cancha.id}, '${fecha.toISOString().split('T')[0]}', '${horaInicio}')">
+                    <div class="slot-info">Disponible</div>
+                    <div class="slot-cliente">$${cancha.precioHora}/h</div>
+                </div>`;
+            }
+
+            const estado = reserva.estado?.toLowerCase() || '';
+            let claseEstado = 'slot-ocupado';
+            
+            if (estado.includes('pendiente') || estado.includes('pago')) {
+                claseEstado = 'slot-pendiente';
+            } else if (estado.includes('confirmad')) {
+                claseEstado = 'slot-ocupado';
+            }
+
+            return `<div class="time-slot ${claseEstado}">
+                <div class="slot-info">${reserva.estado || 'Ocupado'}</div>
+                <div class="slot-cliente">${reserva.usuario?.nombre || 'Cliente'}</div>
+            </div>`;
+        }
+
+        function abrirModalReserva(canchaId, fecha, horaInicio) {
+            const cancha = canchas.find(c => c.id === canchaId) || canchas[0];
+            
+            document.getElementById('modalCancha').value = cancha.nombre;
+            document.getElementById('modalFecha').value = fecha;
+            document.getElementById('modalHoraInicio').value = horaInicio.substring(0, 5);
+            
+            const horaInicioNum = parseInt(horaInicio.split(':')[0]);
+            document.getElementById('modalHoraFin').value = `${(horaInicioNum + 1).toString().padStart(2, '0')}:00`;
+            
+            document.getElementById('reservaModal').querySelector('form').dataset.canchaId = canchaId || cancha.id;
+            document.getElementById('reservaModal').style.display = 'block';
+        }
+
+        function cerrarModal() {
+            document.getElementById('reservaModal').style.display = 'none';
+        }
+
+        async function crearReservaRapida(event) {
+            event.preventDefault();
+            
+            const form = event.target;
+            const data = {
+                usuario: { id: parseInt(form.querySelector('#modalUsuario').value) },
+                cancha: { id: parseInt(form.dataset.canchaId) },
+                fechaReserva: form.querySelector('#modalFecha').value,
+                horaInicio: form.querySelector('#modalHoraInicio').value + ':00',
+                horaFin: form.querySelector('#modalHoraFin').value + ':00',
+                estado: 'Pendiente de Pago'
+            };
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                headers[csrfHeader] = csrfToken;
+
+                const response = await fetch('/reserva/api', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    alert('✅ Reserva creada exitosamente');
+                    cerrarModal();
+                    await cargarDatos();
+                    actualizarCalendario();
+                } else {
+                    const error = await response.text();
+                    alert('❌ Error: ' + error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Error al crear la reserva');
+            }
+        }
+
+        function cambiarSemana(direccion) {
+            if (vistaActual === 'dia') {
+                fechaActual.setDate(fechaActual.getDate() + direccion);
+            } else {
+                fechaActual.setDate(fechaActual.getDate() + (direccion * 7));
+            }
+            actualizarCalendario();
+        }
+
+        function irAHoy() {
+            fechaActual = new Date();
+            actualizarCalendario();
+        }
+
+        function cambiarVista(vista) {
+            vistaActual = vista;
+            document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            actualizarCalendario();
+        }
+
+        // Cerrar modal al hacer click fuera
+        window.onclick = function(event) {
+            const modal = document.getElementById('reservaModal');
+            if (event.target === modal) {
+                cerrarModal();
+            }
+        }
+    </script>
+</body>
+</html>

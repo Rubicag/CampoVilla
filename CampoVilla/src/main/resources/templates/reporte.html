@@ -1,10 +1,1036 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <title>Reporte - CampoVilla</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Reportes - Campo Villa</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            color: #ef4444;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logout-btn:hover {
+            color: #dc2626;
+            background: #fef2f2;
+            border-radius: 0.5rem;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .dashboard-container {
+            max-width: 1800px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        /* Header Section */
+        .page-header {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideDown 0.5s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-title h1 {
+            font-size: 2.5rem;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .page-title p {
+            color: #6b7280;
+            font-size: 1.1rem;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn-export {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: white;
+        }
+
+        .btn-pdf {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-excel {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-export:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Filters Section */
+        .filters-section {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.875rem;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-filter {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 0.75rem;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            align-self: flex-end;
+            transition: all 0.3s ease;
+        }
+
+        .btn-filter:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            animation: fadeIn 0.8s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+        }
+
+        .stat-card.green::before { background: linear-gradient(90deg, #10b981, #059669); }
+        .stat-card.blue::before { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+        .stat-card.purple::before { background: linear-gradient(90deg, #8b5cf6, #7c3aed); }
+        .stat-card.orange::before { background: linear-gradient(90deg, #f59e0b, #d97706); }
+        .stat-card.pink::before { background: linear-gradient(90deg, #ec4899, #db2777); }
+
+        .stat-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon.green { background: linear-gradient(135deg, #d1fae5, #a7f3d0); color: #059669; }
+        .stat-icon.blue { background: linear-gradient(135deg, #dbeafe, #bfdbfe); color: #2563eb; }
+        .stat-icon.purple { background: linear-gradient(135deg, #ede9fe, #ddd6fe); color: #7c3aed; }
+        .stat-icon.orange { background: linear-gradient(135deg, #fed7aa, #fdba74); color: #d97706; }
+        .stat-icon.pink { background: linear-gradient(135deg, #fce7f3, #fbcfe8); color: #db2777; }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #6b7280;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-trend {
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-weight: 600;
+        }
+
+        .stat-trend.up { color: #10b981; }
+        .stat-trend.down { color: #ef4444; }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            animation: fadeIn 1s ease;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-header h3 {
+            color: #1f2937;
+            font-size: 1.25rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Table Section */
+        .table-section {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            animation: fadeIn 1.2s ease;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .table-header h2 {
+            color: #1f2937;
+            font-size: 1.75rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .search-box {
+            position: relative;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 3rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            font-size: 1.1rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            overflow-x: auto;
+        }
+
+        .data-table thead {
+            background: linear-gradient(135deg, #f9fafb, #f3f4f6);
+        }
+
+        .data-table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 700;
+            color: #374151;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 3px solid #e5e7eb;
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #f3f4f6;
+            color: #4b5563;
+            font-size: 0.875rem;
+        }
+
+        .data-table tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f9fafb;
+            transform: scale(1.005);
+        }
+
+        .badge {
+            padding: 0.375rem 0.75rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 0.75rem;
+            display: inline-block;
+            text-transform: uppercase;
+        }
+
+        .badge-success {
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            color: #065f46;
+        }
+
+        .badge-warning {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #92400e;
+        }
+
+        .badge-danger {
+            background: linear-gradient(135deg, #fee2e2, #fecaca);
+            color: #991b1b;
+        }
+
+        .badge-info {
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            color: #1e40af;
+        }
+
+        .id-badge {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            font-size: 0.75rem;
+        }
+
+        .money-value {
+            font-weight: 700;
+            color: #10b981;
+            font-size: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .page-header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .export-buttons {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-section {
+                overflow-x: auto;
+            }
+        }
+    </style>
 </head>
 <body>
-    <h2>Reporte de reservas y pagos</h2>
-    <!-- Detalles del reporte -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">⚽ Campo Villa</div>
+            <div class="nav-menu">
+                <a th:href="@{/}" class="nav-link">
+                    <i class="fas fa-home"></i> Inicio
+                </a>
+                <a th:href="@{/calendario}" class="nav-link">
+                    <i class="fas fa-calendar-alt"></i> Calendario
+                </a>
+                <a th:href="@{/cancha}" class="nav-link">
+                    <i class="fas fa-futbol"></i> Canchas
+                </a>
+                <a th:href="@{/reserva}" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> Reservas
+                </a>
+                <a th:href="@{/pago}" class="nav-link">
+                    <i class="fas fa-credit-card"></i> Pagos
+                </a>
+                <a th:href="@{/reporte}" class="nav-link active">
+                    <i class="fas fa-chart-bar"></i> Reportes
+                </a>
+            </div>
+            <div class="user-menu">
+                <span sec:authentication="name"></span>
+                <form th:action="@{/logout}" method="post" style="display: inline;">
+                    <button type="submit" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Salir
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="page-header">
+            <div class="page-title">
+                <h1>
+                    <i class="fas fa-chart-line"></i>
+                    Dashboard de Reportes
+                </h1>
+                <p>Análisis completo y estadísticas del sistema</p>
+            </div>
+            <div class="export-buttons">
+                <button class="btn-export btn-pdf" onclick="exportarPDF()">
+                    <i class="fas fa-file-pdf"></i> Exportar PDF
+                </button>
+                <button class="btn-export btn-excel" onclick="exportarExcel()">
+                    <i class="fas fa-file-excel"></i> Exportar Excel
+                </button>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-section">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar"></i> Fecha Desde</label>
+                    <input type="date" id="fechaDesde">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar"></i> Fecha Hasta</label>
+                    <input type="date" id="fechaHasta">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-info-circle"></i> Estado Reserva</label>
+                    <select id="estadoReserva">
+                        <option value="">Todos</option>
+                        <option value="Confirmada">Confirmada</option>
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Cancelada">Cancelada</option>
+                        <option value="Completada">Completada</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-credit-card"></i> Método de Pago</label>
+                    <select id="metodoPago">
+                        <option value="">Todos</option>
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="Tarjeta">Tarjeta</option>
+                        <option value="Transferencia">Transferencia</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <button class="btn-filter" onclick="aplicarFiltros()">
+                        <i class="fas fa-filter"></i> Aplicar Filtros
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card green">
+                <div class="stat-icon green">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-label">Total Reservas</div>
+                <div class="stat-value" id="totalReservas">0</div>
+                <div class="stat-trend up">
+                    <i class="fas fa-arrow-up"></i>
+                    <span id="trendReservas">Último mes</span>
+                </div>
+            </div>
+
+            <div class="stat-card blue">
+                <div class="stat-icon blue">
+                    <i class="fas fa-dollar-sign"></i>
+                </div>
+                <div class="stat-label">Ingresos Totales</div>
+                <div class="stat-value" id="ingresosTotales">$0</div>
+                <div class="stat-trend up">
+                    <i class="fas fa-arrow-up"></i>
+                    <span id="trendIngresos">Acumulado</span>
+                </div>
+            </div>
+
+            <div class="stat-card purple">
+                <div class="stat-icon purple">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-label">Pagos Completados</div>
+                <div class="stat-value" id="pagosCompletados">0</div>
+                <div class="stat-trend up">
+                    <i class="fas fa-check"></i>
+                    <span id="trendPagos">Exitosos</span>
+                </div>
+            </div>
+
+            <div class="stat-card orange">
+                <div class="stat-icon orange">
+                    <i class="fas fa-percentage"></i>
+                </div>
+                <div class="stat-label">Tasa de Ocupación</div>
+                <div class="stat-value" id="tasaOcupacion">0%</div>
+                <div class="stat-trend up">
+                    <i class="fas fa-chart-line"></i>
+                    <span id="trendOcupacion">Promedio</span>
+                </div>
+            </div>
+
+            <div class="stat-card pink">
+                <div class="stat-icon pink">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-label">Pagos Pendientes</div>
+                <div class="stat-value" id="pagosPendientes">0</div>
+                <div class="stat-trend down">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span id="trendPendientes">Por cobrar</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-pie-chart"></i> Distribución de Estados</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="estadosChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-credit-card"></i> Métodos de Pago</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="metodosChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-chart-line"></i> Tendencia de Ingresos</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="tendenciaChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-futbol"></i> Canchas Más Reservadas</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="canchasChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-section">
+            <div class="table-header">
+                <h2><i class="fas fa-table"></i> Detalle de Transacciones</h2>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Buscar por usuario, cancha..." onkeyup="filtrarTabla()">
+                </div>
+            </div>
+            
+            <div style="overflow-x: auto;">
+                <table class="data-table" id="reportTable">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-hashtag"></i> ID</th>
+                            <th><i class="fas fa-user"></i> Usuario</th>
+                            <th><i class="fas fa-futbol"></i> Cancha</th>
+                            <th><i class="fas fa-calendar"></i> Fecha</th>
+                            <th><i class="fas fa-clock"></i> Hora</th>
+                            <th><i class="fas fa-info-circle"></i> Estado</th>
+                            <th><i class="fas fa-money-bill"></i> Monto</th>
+                            <th><i class="fas fa-credit-card"></i> Método</th>
+                            <th><i class="fas fa-check"></i> Pago</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr>
+                            <td colspan="9" style="text-align: center; padding: 2rem;">
+                                <i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: #667eea;"></i>
+                                <p>Cargando datos...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let datosOriginales = [];
+        let datosFiltrados = [];
+        let charts = {};
+
+        // Cargar datos al iniciar
+        document.addEventListener('DOMContentLoaded', () => {
+            cargarDatos();
+        });
+
+        async function cargarDatos() {
+            try {
+                console.log('🔄 Iniciando carga de datos desde /reporte/api...');
+                const response = await fetch('/reporte/api');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                datosOriginales = await response.json();
+                console.log('📊 Datos cargados:', datosOriginales);
+                console.log('📈 Total de registros:', datosOriginales.length);
+                
+                if (datosOriginales.length > 0) {
+                    console.log('📋 Muestra del primer registro:', datosOriginales[0]);
+                } else {
+                    console.warn('⚠️ NO HAY DATOS en la respuesta del API');
+                }
+                
+                datosFiltrados = [...datosOriginales];
+                
+                actualizarDashboard();
+            } catch (error) {
+                console.error('❌ Error cargando datos:', error);
+                mostrarError();
+            }
+        }
+
+        function actualizarDashboard() {
+            console.log('🔄 Actualizando dashboard con', datosFiltrados.length, 'registros');
+            actualizarEstadisticas();
+            actualizarGraficos();
+            actualizarTabla();
+            console.log('✅ Dashboard actualizado completamente');
+        }
+
+        function actualizarEstadisticas() {
+            console.log('📊 Actualizando estadísticas...');
+            const totalReservas = datosFiltrados.length;
+            const ingresos = datosFiltrados.reduce((sum, r) => sum + (parseFloat(r.monto) || 0), 0);
+            const completados = datosFiltrados.filter(r => r.estadoPago === 'Completado' || r.estadoPago === 'Pagado').length;
+            const pendientes = datosFiltrados.filter(r => r.estadoPago === 'Pendiente').length;
+            const confirmadas = datosFiltrados.filter(r => r.estadoReserva === 'Confirmada').length;
+            const tasaOcupacion = totalReservas > 0 ? ((confirmadas / totalReservas) * 100).toFixed(1) : 0;
+
+            console.log('   📈 Total Reservas:', totalReservas);
+            console.log('   💰 Ingresos Totales:', ingresos);
+            console.log('   ✅ Pagos Completados:', completados);
+            console.log('   ⏳ Pagos Pendientes:', pendientes);
+            console.log('   📊 Tasa Ocupación:', tasaOcupacion + '%');
+
+            animarNumero('totalReservas', totalReservas);
+            animarDinero('ingresosTotales', ingresos);
+            animarNumero('pagosCompletados', completados);
+            animarNumero('pagosPendientes', pendientes);
+            document.getElementById('tasaOcupacion').textContent = tasaOcupacion + '%';
+        }
+
+        function animarNumero(id, valor) {
+            const elemento = document.getElementById(id);
+            const duracion = 1000;
+            const inicio = 0;
+            const incremento = valor / (duracion / 16);
+            let actual = inicio;
+
+            const timer = setInterval(() => {
+                actual += incremento;
+                if (actual >= valor) {
+                    elemento.textContent = Math.round(valor);
+                    clearInterval(timer);
+                } else {
+                    elemento.textContent = Math.round(actual);
+                }
+            }, 16);
+        }
+
+        function animarDinero(id, valor) {
+            const elemento = document.getElementById(id);
+            const duracion = 1000;
+            const inicio = 0;
+            const incremento = valor / (duracion / 16);
+            let actual = inicio;
+
+            const timer = setInterval(() => {
+                actual += incremento;
+                if (actual >= valor) {
+                    elemento.textContent = '$' + valor.toFixed(2);
+                    clearInterval(timer);
+                } else {
+                    elemento.textContent = '$' + actual.toFixed(2);
+                }
+            }, 16);
+        }
+
+        function actualizarGraficos() {
+            console.log('📊 Creando gráficos...');
+            crearGraficoEstados();
+            crearGraficoMetodos();
+            crearGraficoTendencia();
+            crearGraficoCanchas();
+            console.log('✅ Gráficos creados');
+        }
+
+        function crearGraficoEstados() {
+            const estados = {};
+            datosFiltrados.forEach(r => {
+                estados[r.estadoReserva] = (estados[r.estadoReserva] || 0) + 1;
+            });
+
+            if (charts.estados) charts.estados.destroy();
+
+            const ctx = document.getElementById('estadosChart').getContext('2d');
+            charts.estados = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(estados),
+                    datasets: [{
+                        data: Object.values(estados),
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.8)',
+                            'rgba(251, 191, 36, 0.8)',
+                            'rgba(239, 68, 68, 0.8)',
+                            'rgba(59, 130, 246, 0.8)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function crearGraficoMetodos() {
+            const metodos = {};
+            datosFiltrados.forEach(r => {
+                if (r.metodoPago) {
+                    metodos[r.metodoPago] = (metodos[r.metodoPago] || 0) + 1;
+                }
+            });
+
+            if (charts.metodos) charts.metodos.destroy();
+
+            const ctx = document.getElementById('metodosChart').getContext('2d');
+            charts.metodos = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(metodos),
+                    datasets: [{
+                        label: 'Cantidad',
+                        data: Object.values(metodos),
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function crearGraficoTendencia() {
+            const ingresosPorMes = {};
+            datosFiltrados.forEach(r => {
+                if (r.fecha) {
+                    const mes = r.fecha.substring(0, 7);
+                    ingresosPorMes[mes] = (ingresosPorMes[mes] || 0) + (parseFloat(r.monto) || 0);
+                }
+            });
+
+            if (charts.tendencia) charts.tendencia.destroy();
+
+            const ctx = document.getElementById('tendenciaChart').getContext('2d');
+            charts.tendencia = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(ingresosPorMes),
+                    datasets: [{
+                        label: 'Ingresos ($)',
+                        data: Object.values(ingresosPorMes),
+                        borderColor: 'rgba(16, 185, 129, 1)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function crearGraficoCanchas() {
+            const canchas = {};
+            datosFiltrados.forEach(r => {
+                canchas[r.cancha] = (canchas[r.cancha] || 0) + 1;
+            });
+
+            const topCanchas = Object.entries(canchas)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+
+            if (charts.canchas) charts.canchas.destroy();
+
+            const ctx = document.getElementById('canchasChart').getContext('2d');
+            charts.canchas = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: topCanchas.map(c => c[0]),
+                    datasets: [{
+                        label: 'Reservas',
+                        data: topCanchas.map(c => c[1]),
+                        backgroundColor: 'rgba(139, 92, 246, 0.8)',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function actualizarTabla() {
+            const tbody = document.getElementById('tableBody');
+            
+            if (datosFiltrados.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" style="text-align: center; padding: 2rem; color: #6b7280;">
+                            <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                            <p>No hay datos para mostrar</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = datosFiltrados.map(r => `
+                <tr>
+                    <td><span class="id-badge">#${r.reservaId}</span></td>
+                    <td><strong>${r.usuario || 'N/A'}</strong></td>
+                    <td><i class="fas fa-map-marker-alt" style="color: #10b981;"></i> ${r.cancha || 'N/A'}</td>
+                    <td>${r.fecha || 'N/A'}</td>
+                    <td>${r.horaInicio || 'N/A'}</td>
+                    <td><span class="badge badge-${getBadgeClass(r.estadoReserva)}">${r.estadoReserva || 'N/A'}</span></td>
+                    <td><span class="money-value">$${parseFloat(r.monto || 0).toFixed(2)}</span></td>
+                    <td><i class="fas fa-credit-card" style="color: #3b82f6;"></i> ${r.metodoPago || 'N/A'}</td>
+                    <td><span class="badge badge-${getBadgeClass(r.estadoPago)}">${r.estadoPago || 'N/A'}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function getBadgeClass(estado) {
+            if (!estado) return 'info';
+            if (estado.includes('Confirmad') || estado.includes('Completad') || estado.includes('Pagad')) return 'success';
+            if (estado.includes('Pendiente')) return 'warning';
+            return 'danger';
+        }
+
+        function aplicarFiltros() {
+            const fechaDesde = document.getElementById('fechaDesde').value;
+            const fechaHasta = document.getElementById('fechaHasta').value;
+            const estadoReserva = document.getElementById('estadoReserva').value;
+            const metodoPago = document.getElementById('metodoPago').value;
+
+            datosFiltrados = datosOriginales.filter(r => {
+                let cumple = true;
+
+                if (fechaDesde && r.fecha < fechaDesde) cumple = false;
+                if (fechaHasta && r.fecha > fechaHasta) cumple = false;
+                if (estadoReserva && r.estadoReserva !== estadoReserva) cumple = false;
+                if (metodoPago && r.metodoPago !== metodoPago) cumple = false;
+
+                return cumple;
+            });
+
+            actualizarDashboard();
+        }
+
+        function filtrarTabla() {
+            const busqueda = document.getElementById('searchInput').value.toUpperCase();
+            const filas = document.querySelectorAll('#reportTable tbody tr');
+
+            filas.forEach(fila => {
+                const texto = fila.textContent.toUpperCase();
+                fila.style.display = texto.includes(busqueda) ? '' : 'none';
+            });
+        }
+
+        function exportarPDF() {
+            window.location.href = '/reporte/exportar-pdf';
+        }
+
+        function exportarExcel() {
+            const ws = XLSX.utils.json_to_sheet(datosFiltrados.map(r => ({
+                'ID': r.reservaId,
+                'Usuario': r.usuario,
+                'Cancha': r.cancha,
+                'Fecha': r.fecha,
+                'Hora': r.horaInicio,
+                'Estado Reserva': r.estadoReserva,
+                'Monto': r.monto,
+                'Método': r.metodoPago,
+                'Estado Pago': r.estadoPago
+            })));
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Reportes");
+            XLSX.writeFile(wb, `reporte_campovilla_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function mostrarError() {
+            document.getElementById('tableBody').innerHTML = `
+                <tr>
+                    <td colspan="9" style="text-align: center; padding: 2rem; color: #ef4444;">
+                        <i class="fas fa-exclamation-circle" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                        <p>Error al cargar los datos. Por favor, recarga la página.</p>
+                    </td>
+                </tr>
+            `;
+        }
+    </script>
 </body>
 </html>
